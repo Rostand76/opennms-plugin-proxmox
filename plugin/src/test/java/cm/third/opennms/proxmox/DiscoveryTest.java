@@ -9,6 +9,7 @@ import java.net.InetAddress;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.junit.Test;
@@ -110,16 +111,50 @@ public class DiscoveryTest {
         assertFalse(node(r2, "qemu-101").getCategories().contains("Linux"));
     }
 
+    /** Ports open in the fake network: 10.0.1.5 has PostgreSQL only, 10.0.2.7 has RDP and 9000. */
+    static final ProxmoxInventory.PortProbe NET = (ip, port, t) ->
+            ("10.0.1.5".equals(ip) && port == 5432) || ("10.0.2.7".equals(ip) && (port == 3389 || port == 9000));
+
     @Test
-    public void servicesDeclaredWithTags() throws Exception {
-        Requisition r = new ProxmoxInventory(cluster(), params(), null).build();
+    public void servicesDeclaredWithTagsAreAddedOnlyWhenTheyAnswer() throws Exception {
+        ProxmoxInventory inv = new ProxmoxInventory(cluster(), params(), null).withPortProbe(NET);
+        Requisition r = inv.build();
         RequisitionNode db = node(r, "qemu-101");
-        assertEquals(List.of("PostgreSQL", "SSH"), services(db));
+        assertEquals(List.of("PostgreSQL"), services(db));              // SSH (22) closed on 10.0.1.5
         assertTrue(db.getCategories().contains("prod"));
         assertFalse(db.getCategories().contains("svc-postgres"));      // svc- tags are not categories
-        assertEquals(List.of("MS-RDP", "CUSTOM"), services(node(r, "qemu-102")));
+        ProxmoxInventory.Record rdb = inv.records.stream().filter(x -> x.vmid == 101).findFirst().get();
+        assertEquals(List.of("SSH (port 22 closed on 10.0.1.5)"), rdb.skippedServices);
+        // svc-custom has no known port: not added, svc-custom-9000 would be checked on 9000
+        assertEquals(List.of("MS-RDP"), services(node(r, "qemu-102")));
+        ProxmoxInventory.Record rapp = inv.records.stream().filter(x -> x.vmid == 102).findFirst().get();
+        assertTrue(rapp.skippedServices.get(0), rapp.skippedServices.get(0).startsWith("CUSTOM (cannot be checked"));
+
         Requisition off = new ProxmoxInventory(cluster(), params("service-tag-prefix", ""), null).build();
         assertTrue(services(node(off, "qemu-101")).isEmpty());
+        // verify-services=false: declared services are added without checking
+        Requisition noCheck = new ProxmoxInventory(cluster(), params("verify-services", "false"), null)
+                .withPortProbe((ip, port, t) -> false).build();
+        assertEquals(List.of("PostgreSQL", "SSH"), services(node(noCheck, "qemu-101")));
+    }
+
+    @Test
+    public void verifiedServiceStaysWhenItGoesDown() throws Exception {
+        // SSH was verified by an earlier import: it stays (and goes Down in OpenNMS) while the tag is there
+        Requisition r = new ProxmoxInventory(cluster(), params(), null).withPortProbe((ip, port, t) -> false)
+                .withPreviousServices(Map.of("qemu-101", Set.of("SSH"))).build();
+        assertEquals(List.of("SSH"), services(node(r, "qemu-101")));
+    }
+
+    @Test
+    public void tagWithPort() {
+        Map<String, Integer> m = ProxmoxInventory.tagServices(
+                List.of("svc-https-8443", "svc-custom-9000", "svc-ntp", "svc-ssh", "opennms"), "svc-");
+        assertEquals(Integer.valueOf(8443), m.get("HTTPS"));
+        assertEquals(Integer.valueOf(9000), m.get("CUSTOM"));
+        assertEquals(Integer.valueOf(22), m.get("SSH"));
+        assertTrue(m.containsKey("NTP") && m.get("NTP") == null);    // UDP: cannot be checked
+        assertEquals(4, m.size());
     }
 
     @Test
@@ -178,7 +213,7 @@ public class DiscoveryTest {
 
     @Test
     public void inventoryReportTableCsvJson() throws Exception {
-        ProxmoxInventory inv = new ProxmoxInventory(cluster(), params(), null, true);
+        ProxmoxInventory inv = new ProxmoxInventory(cluster(), params(), null, true).withPortProbe(NET);
         inv.build();
         String t = InventoryReport.render("table", "Proxmox-C1", inv, "10.0.0.11", "opennms");
         assertTrue(t, t.contains("=== [Proxmox-C1] Cluster C1 - API queried through 10.0.0.11"));
@@ -202,7 +237,9 @@ public class DiscoveryTest {
         assertEquals(5, rows.size());
         assertEquals(101.0, Json.num(rows.get(0), "vmid", 0), 0);
         assertEquals("IMPORTED", Json.str(rows.get(0), "decision"));
-        assertEquals("PostgreSQL;SSH", Json.str(rows.get(0), "services"));
+        assertEquals("PostgreSQL", Json.str(rows.get(0), "services"));
+        assertEquals("SSH (port 22 closed on 10.0.1.5)", Json.str(rows.get(0), "skipped_services"));
+        assertTrue(t, t.contains("- Declared services not found: 101 SSH (port 22 closed on 10.0.1.5)"));
     }
 
     @Test
@@ -215,6 +252,34 @@ public class DiscoveryTest {
             org.junit.Assert.fail();
         } catch (IllegalArgumentException expected) {
             assertTrue(expected.getMessage().contains("key=value"));
+        }
+    }
+
+    @Test
+    public void deployedServicesTravelToTheMinion() throws Exception {
+        Requisition deployed = ImmutableRequisition.newBuilder().setForeignSource("Proxmox-C1")
+            .addNode(ImmutableRequisitionNode.newBuilder().setForeignId("qemu-101").setNodeLabel("srv-db")
+                .addInterface(ImmutableRequisitionInterface.newBuilder().setIpAddress(InetAddress.getByName("10.0.1.5"))
+                    .addMonitoredService(org.opennms.integration.api.v1.config.requisition.immutables
+                        .ImmutableRequisitionMonitoredService.newBuilder().setName("SSH").build()).build()).build())
+            .build();
+        ProxmoxRequisitionProvider p = new ProxmoxRequisitionProvider(null, fs -> deployed, s -> cluster());
+        ProxmoxRequisitionRequest req = (ProxmoxRequisitionRequest) p.getRequest(params("token-id", "t", "token-secret", "s"));
+        assertEquals(Map.of("qemu-101", Set.of("SSH")), req.getPreviousServices());
+        ProxmoxRequisitionRequest back = ProxmoxRequisitionRequest.unmarshal(req.marshal());   // Core -> Minion
+        assertEquals(req.getPreviousServices(), back.getPreviousServices());
+        assertEquals(req.getPreviousIps(), back.getPreviousIps());
+    }
+
+    @Test
+    public void realTcpCheck() throws Exception {
+        try (java.net.ServerSocket open = new java.net.ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
+            assertTrue(ProxmoxInventory.tcpOpen("127.0.0.1", open.getLocalPort(), 1000));
+            int closed;
+            try (java.net.ServerSocket tmp = new java.net.ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
+                closed = tmp.getLocalPort();
+            }
+            assertFalse(ProxmoxInventory.tcpOpen("127.0.0.1", closed, 1000));
         }
     }
 }

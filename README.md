@@ -1,4 +1,4 @@
-# opennms-plugin-proxmox — native OpenNMS plugin for Proxmox VE (v0.2.0)
+# opennms-plugin-proxmox — native OpenNMS plugin for Proxmox VE (v0.3.0)
 
 ![opennms-plugin-proxmox: native OpenNMS plugin for Proxmox VE](docs/images/opennms-plugin-proxmox-social.png)
 
@@ -7,10 +7,11 @@ Java plugin for OpenNMS Horizon 37 (OpenNMS Integration API 2.0.1):
 - **`requisition://proxmox`**: automatic import of Proxmox VE virtual machines, LXC containers
   and hypervisor nodes, scheduled by Provisiond, running on the Core or on a Minion;
 - **health monitors**: `Proxmox-API`, `-Quorum`, `-HA`, `-Storage`, `-Backup`, `-Replication`,
-  `-Ceph`, `-Node`, `-ZFS`, shipped with their own poller package;
+  `-Ceph`, `-Node`, `-ZFS`, shipped with their own poller package, each added **only when the cluster
+  really uses the feature**;
 - **cluster discovery**: failover between the cluster nodes for the import and the monitors;
 - **OS and service discovery**: `operatingSystem` asset, `Linux`/`Windows` categories, services declared
-  with Proxmox tags `svc-…`;
+  with Proxmox tags `svc-…`, added only if their port answers;
 - **`proxmox:inventory`** Karaf command: every VM/CT with the import decision and its reason;
 - the Proxmox API token is stored in the OpenNMS Secure Credentials Vault (SCV).
 
@@ -33,7 +34,7 @@ scripts/pve-create-token.sh
 scripts/pve-tag-vms.sh 101 102
 
 # OpenNMS Core
-cp opennms-proxmox-plugin-0.2.0.kar /opt/opennms/deploy/
+cp opennms-proxmox-plugin-0.3.0.kar /opt/opennms/deploy/
 echo "verifyTls = false" > /opt/opennms/etc/cm.third.opennms.proxmox.cfg   # self-signed Proxmox certificate
 ssh -p 8101 admin@localhost
 ```

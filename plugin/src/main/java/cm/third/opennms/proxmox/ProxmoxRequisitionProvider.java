@@ -67,6 +67,7 @@ public class ProxmoxRequisitionProvider implements RequisitionProvider {
         resolveCredentials(params, scv);
 
         Map<String, String> previousIps = new HashMap<>();
+        Map<String, Set<String>> previousServices = new HashMap<>();
         if (repository != null) {
             try {
                 Requisition deployed = repository.getDeployedRequisition(fs);
@@ -76,6 +77,9 @@ public class ProxmoxRequisitionProvider implements RequisitionProvider {
                         for (RequisitionInterface i : n.getInterfaces()) {
                             if (i.getIpAddress() != null) {
                                 previousIps.putIfAbsent(n.getForeignId(), i.getIpAddress().getHostAddress());
+                            }
+                            for (org.opennms.integration.api.v1.config.requisition.RequisitionMonitoredService ms : i.getMonitoredServices()) {
+                                previousServices.computeIfAbsent(n.getForeignId(), k -> new LinkedHashSet<>()).add(ms.getName());
                             }
                         }
                         // hypervisors found by the last import: entry points if "host" stops answering
@@ -93,7 +97,7 @@ public class ProxmoxRequisitionProvider implements RequisitionProvider {
                 LOG.warning("Cannot read deployed requisition " + fs + ": " + e);
             }
         }
-        return new ProxmoxRequisitionRequest(params, previousIps);
+        return new ProxmoxRequisitionRequest(params, previousIps, previousServices);
     }
 
     /** Fills token-id/token-secret from the SCV alias when they are not given explicitly. */
@@ -130,7 +134,7 @@ public class ProxmoxRequisitionProvider implements RequisitionProvider {
         ProxmoxApi api = apiFactory.apply(ProxmoxSettings.from(p, null));
         Requisition requisition;
         try {
-            requisition = new ProxmoxInventory(api, p, r.getPreviousIps()).build();
+            requisition = new ProxmoxInventory(api, p, r.getPreviousIps()).withPreviousServices(r.getPreviousServices()).build();
         } catch (ProxmoxException e) {
             // Failing the import keeps the current nodes untouched in OpenNMS
             throw new IllegalStateException("Proxmox API error: " + e.getMessage(), e);

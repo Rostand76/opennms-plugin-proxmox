@@ -1,4 +1,4 @@
-# OpenNMS Proxmox VE plugin — reference (v0.2.0)
+# OpenNMS Proxmox VE plugin — reference (v0.3.0)
 
 > Step-by-step guide: [USER-GUIDE.md](USER-GUIDE.md) · Troubleshooting: [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
 
@@ -47,7 +47,7 @@ ls assembly/kar/target/opennms-proxmox-plugin-*.kar
 On the **Core** (and on every **Minion** that will import or poll a remote cluster):
 
 ```bash
-cp opennms-proxmox-plugin-0.2.0.kar /opt/opennms/deploy/        # Minion: /opt/minion/deploy/
+cp opennms-proxmox-plugin-0.3.0.kar /opt/opennms/deploy/        # Minion: /opt/minion/deploy/
 ssh -p 8101 admin@localhost                                    # Minion: port 8201
 ```
 ```
@@ -128,8 +128,8 @@ Reload: `send-event.pl -p 'daemonName Provisiond' uei.opennms.org/internal/reloa
 | `include-lxc` | `true` | import LXC containers |
 | `include-hosts` | `true` | import hypervisor nodes |
 | `cluster-node` | `true` | add a `cluster-<name>` node carrying the cluster-wide services |
-| `monitor-services` | `true` | add the Proxmox-* services to cluster/host interfaces |
-| `ceph` | `false` | add the `Proxmox-Ceph` service |
+| `monitor-services` | `true` | add the Proxmox-* services to cluster/host interfaces (only those whose feature exists, see §7) |
+| `ceph` | `auto` | `auto`: add `Proxmox-Ceph` only when Ceph answers; `true` / `false` to force |
 | `networks` | all | comma-separated CIDRs allowed for the primary IP |
 | `exclude-ifaces` | `lo,docker*,veth*,…` | interface globs to ignore |
 | `all-ips` | `false` | keep every IP (first = primary) |
@@ -137,7 +137,9 @@ Reload: `send-event.pl -p 'daemonName Provisiond' uei.opennms.org/internal/reloa
 | `tags-as-categories` | `true` | Proxmox tags → categories (except `svc-…` tags) |
 | `discover-os` | `true` | OS from the guest agent, else from the Proxmox OS type: `operatingSystem` asset, `pve-hostname` metadata |
 | `os-categories` | `true` | add a `Linux` / `Windows` category from the OS family |
-| `service-tag-prefix` | `svc-` | tag `svc-<name>` declares a service on the primary interface (empty = off) |
+| `service-tag-prefix` | `svc-` | tag `svc-<name>` (or `svc-<name>-<port>`) declares a service on the primary interface (empty = off) |
+| `verify-services` | `true` | add a declared service only if its TCP port answers (see "OS and services") |
+| `service-check-timeout` | `2000` | milliseconds for that TCP check |
 | `label-suffix` | — | suffix for node labels (avoid collisions between clusters) |
 | `max-removal-pct` | `50` | abort the import if the node count drops by more than X % |
 | `allow-empty`, `force` | `false` | override the safeguards for one import |
@@ -167,7 +169,22 @@ network OpenNMS cannot reach, list the management addresses of the nodes in `hos
 | `svc-http`, `svc-https`, `svc-ssh`, `svc-dns`, `svc-smtp`, `svc-ldap`, `svc-ntp`, `svc-snmp`, `svc-icmp` | HTTP, HTTPS, SSH, DNS, SMTP, LDAP, NTP, SNMP, ICMP |
 | `svc-rdp` | MS-RDP |
 | `svc-mysql`, `svc-mariadb` / `svc-postgres` | MySQL / PostgreSQL |
-| `svc-<other>` | `<OTHER>` in upper case |
+| `svc-<other>-<port>` | `<OTHER>` in upper case, checked on `<port>` |
+| `svc-<name>-<port>` | `<NAME>`, checked on `<port>` instead of the default port (e.g. `svc-https-8443`) |
+
+**A declared service is only added if it really exists.** At import time the plugin opens a TCP
+connection to the service port on the primary IP of the VM, from where the import runs (the Core, or
+the Minion of the `location`). Port open → the service is added; closed or filtered → it is not, and
+`proxmox:inventory` says why (`SSH (port 22 closed on 10.0.1.5)`).
+
+- A service verified once **stays** as long as its tag is there, even if it is down at a later import:
+  OpenNMS then reports the outage instead of losing the service and its history. Remove the tag to
+  remove the service.
+- Services without a TCP port (`svc-ntp`, `svc-snmp`, `svc-icmp`, unknown names without a port) cannot
+  be checked and are not added: OpenNMS's foreign source detectors (ICMP, SNMP…) find those.
+- `verify-services=false` restores the old behaviour (declared = added).
+- With a non-default port (`svc-https-8443`), set the same port in the poller package of the service,
+  or the poller tests the default port.
 
 A declared service is only polled if a poller package defines it (standard services are).
 
@@ -182,7 +199,22 @@ deployed requisition.
 ## 7. Health monitors
 
 The plugin ships its own poller package (`proxmox`); no change to `poller-configuration.xml`
-is needed. The requisition adds these services:
+is needed. At each import the plugin asks the API which features the cluster really uses and adds
+**only those services**:
+
+| Service | Added when | API check |
+|---|---|---|
+| `Proxmox-API`, `Proxmox-Storage`, `Proxmox-Node` | always | — |
+| `Proxmox-Quorum` | the node is part of a cluster | `/cluster/status` |
+| `Proxmox-HA` | at least one HA resource | `/cluster/ha/resources` |
+| `Proxmox-Backup` | a backup job, or a `vzdump` task in the task log | `/cluster/backup`, `/cluster/tasks` |
+| `Proxmox-Replication` | at least one replication job | `/cluster/replication` |
+| `Proxmox-Ceph` | Ceph answers (`ceph=auto`) | `/cluster/ceph/status` |
+| `Proxmox-ZFS` | the hypervisor has a ZFS pool | `/nodes/<node>/disks/zfs` |
+
+If a check fails (API error, node offline), the service is kept when the deployed requisition already
+had it, and not added otherwise: a temporary error never removes a service. `proxmox:inventory` lists
+the services left out and why.
 
 | Service | On | Down when |
 |---|---|---|
@@ -192,7 +224,7 @@ is needed. The requisition adds these services:
 | `Proxmox-Storage` | cluster node | a storage ≥ `storage-threshold` % or not available, or no storage visible (missing `Datastore.Audit`) |
 | `Proxmox-Backup` | cluster node | a `vzdump` job failed in the last `backup-window-hours` |
 | `Proxmox-Replication` | cluster node | a replication job has failures |
-| `Proxmox-Ceph` | cluster node (`ceph=true`) | `HEALTH_ERR` (or `HEALTH_WARN` with `ceph-warn-down=true`) |
+| `Proxmox-Ceph` | cluster node (Ceph present) | `HEALTH_ERR` (or `HEALTH_WARN` with `ceph-warn-down=true`) |
 | `Proxmox-Node` | each hypervisor | node API unreachable (reports CPU / RAM / uptime) |
 | `Proxmox-ZFS` | each hypervisor | pool not `ONLINE` or ≥ `zfs-threshold` % |
 

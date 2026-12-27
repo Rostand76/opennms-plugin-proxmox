@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.HashMap;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -72,27 +73,75 @@ public class ProxmoxInventoryTest {
 
     @Test
     public void clusterAndHostCarryHealthServices() throws Exception {
-        Requisition r = new ProxmoxInventory(FakeProxmoxApi.lab(), params("ceph", "true"), null).build();
-        List<String> cluster = node(r, "cluster-THIRD-DLA").getInterfaces().get(0).getMonitoredServices()
-                .stream().map(s -> s.getName()).collect(Collectors.toList());
-        assertTrue(cluster.containsAll(ProxmoxChecks.CLUSTER_SERVICES.keySet()));
+        // every feature present on the cluster: all the services are added
+        FakeProxmoxApi api = FakeProxmoxApi.lab()
+                .on("/cluster/ha/resources", "[{\"sid\":\"vm:107\"}]")
+                .on("/cluster/backup", "[{\"id\":\"backup-1\"}]")
+                .on("/cluster/replication", "[{\"id\":\"107-0\"}]")
+                .on("/cluster/ceph/status", "{\"health\":{\"status\":\"HEALTH_OK\"}}")
+                .on("/nodes/pve01/disks/zfs", "[{\"name\":\"rpool\"}]");
+        Requisition r = new ProxmoxInventory(api, params(), null).build();
+        List<String> cluster = services(node(r, "cluster-THIRD-DLA"));
+        assertTrue(cluster.toString(), cluster.containsAll(ProxmoxChecks.CLUSTER_SERVICES.keySet()));
         assertTrue(cluster.contains("Proxmox-Ceph"));
-        List<String> host = node(r, "host-pve01").getInterfaces().get(0).getMonitoredServices()
-                .stream().map(s -> s.getName()).collect(Collectors.toList());
-        assertEquals(List.copyOf(ProxmoxChecks.HOST_SERVICES.keySet()), host);
+        assertEquals(List.copyOf(ProxmoxChecks.HOST_SERVICES.keySet()), services(node(r, "host-pve01")));
         assertEquals("pve01", meta(node(r, "host-pve01"), "pve-node"));
         assertTrue(node(r, "qemu-107").getInterfaces().get(0).getMonitoredServices().isEmpty());
+    }
+
+    @Test
+    public void healthServicesOnlyWhenTheFeatureExists() throws Exception {
+        // no HA resource, no backup job or vzdump task, no replication, no Ceph, no ZFS
+        FakeProxmoxApi api = FakeProxmoxApi.lab()
+                .on("/cluster/ha/resources", "[]")
+                .on("/cluster/backup", "[]")
+                .on("/cluster/tasks", "[{\"type\":\"qmstart\"}]")
+                .on("/cluster/replication", "[]")
+                .failWith("/cluster/ceph/status", 500, "binary not installed: /usr/bin/ceph-mon")
+                .on("/nodes/pve01/disks/zfs", "[]");
+        ProxmoxInventory inv = new ProxmoxInventory(api, params(), null);
+        Requisition r = inv.build();
+        assertEquals(List.of("Proxmox-API", "Proxmox-Quorum", "Proxmox-Storage"), services(node(r, "cluster-THIRD-DLA")));
+        assertEquals(List.of("Proxmox-Node"), services(node(r, "host-pve01")));
+        assertTrue(inv.skippedHealth.toString(), inv.skippedHealth.contains("cluster-THIRD-DLA: Proxmox-HA (no HA resource)"));
+        assertTrue(inv.skippedHealth.contains("cluster-THIRD-DLA: Proxmox-Ceph (Ceph not installed)"));
+        assertTrue(inv.skippedHealth.contains("host-pve01: Proxmox-ZFS (no ZFS pool)"));
+
+        // backups made without a job (vzdump task in the log) still count
+        Requisition r2 = new ProxmoxInventory(api.on("/cluster/tasks", "[{\"type\":\"vzdump\"}]"), params(), null).build();
+        assertTrue(services(node(r2, "cluster-THIRD-DLA")).contains("Proxmox-Backup"));
+        // ceph=false never adds it, ceph=true always does
+        Requisition r3 = new ProxmoxInventory(api, params("ceph", "true"), null).build();
+        assertTrue(services(node(r3, "cluster-THIRD-DLA")).contains("Proxmox-Ceph"));
+    }
+
+    @Test
+    public void apiErrorKeepsTheServicesAlreadyDeployed() throws Exception {
+        // HA status cannot be read right now (500): keep the service only if it was there before
+        FakeProxmoxApi api = FakeProxmoxApi.lab().fail("/cluster/ha/resources", 500).fail("/nodes/pve01/disks/zfs", 500);
+        Requisition fresh = new ProxmoxInventory(api, params(), null).build();
+        assertFalse(services(node(fresh, "cluster-THIRD-DLA")).contains("Proxmox-HA"));
+        Map<String, Set<String>> before = Map.of("cluster-THIRD-DLA", Set.of("Proxmox-HA"), "host-pve01", Set.of("Proxmox-ZFS"));
+        Requisition kept = new ProxmoxInventory(api, params(), null).withPreviousServices(before).build();
+        assertTrue(services(node(kept, "cluster-THIRD-DLA")).contains("Proxmox-HA"));
+        assertTrue(services(node(kept, "host-pve01")).contains("Proxmox-ZFS"));
+    }
+
+    static List<String> services(RequisitionNode n) {
+        return n.getInterfaces().get(0).getMonitoredServices().stream().map(x -> x.getName()).collect(Collectors.toList());
     }
 
     @Test
     public void standaloneHostCarriesClusterServices() throws Exception {
         FakeProxmoxApi api = FakeProxmoxApi.lab()
                 .on("/cluster/status", "[{\"type\":\"node\",\"name\":\"pve01\",\"ip\":\"10.20.4.254\",\"online\":1}]");
-        Requisition r = new ProxmoxInventory(api, params(), null).build();
+        ProxmoxInventory inv = new ProxmoxInventory(api, params(), null);
+        Requisition r = inv.build();
         assertNull(node(r, "cluster-THIRD-DLA"));
-        List<String> host = node(r, "host-pve01").getInterfaces().get(0).getMonitoredServices()
-                .stream().map(s -> s.getName()).collect(Collectors.toList());
-        assertTrue(host.contains("Proxmox-Quorum") && host.contains("Proxmox-Node"));
+        List<String> host = services(node(r, "host-pve01"));
+        assertTrue(host.toString(), host.contains("Proxmox-API") && host.contains("Proxmox-Node") && host.contains("Proxmox-Storage"));
+        assertFalse(host.contains("Proxmox-Quorum")); // no quorum without a cluster
+        assertTrue(inv.skippedHealth.contains("host-pve01: Proxmox-Quorum (standalone node, no cluster)"));
     }
 
     @Test

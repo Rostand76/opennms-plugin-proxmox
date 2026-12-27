@@ -42,6 +42,9 @@ proxmox:inventory "host=<PVE_HOST>&scv-alias=<ALIAS>&verify-tls=false"
 | `- IP outside the allowed networks (networks)` | IP outside `networks=` | Adjust `networks=` |
 | Empty OS | Agent inactive and no OS type set in Proxmox | Enable the agent, or set the OS type of the VM in Proxmox |
 | `svc-…` service declared but never polled | The service is not in any poller package | Add it to `poller-configuration.xml` (standard services already are) |
+| `svc-…` service not added: `port N closed on <ip>` | The port does not answer from the Core/Minion (service stopped, firewall, other port) | Check with `nc -zv <ip> <port>` from the Core/Minion; for another port, tag `svc-<name>-<port>` |
+| `svc-…` service not added: `cannot be checked` | UDP service (NTP, SNMP), ICMP, or unknown name without a port | Tag `svc-<name>-<port>`, let the detectors find it, or `verify-services=false` |
+| A service went Down but stays on the node | Intended: a verified service stays while its tag is there | Remove the tag to remove the service |
 | Import refused: "returned 0 node" or "more than 50% fewer" | Safeguards (API error, tags removed, wrong cluster) | Check the tags/VMs; if intended, one import with `force=true` |
 | Duplicated nodes (same IPs) | The Python script and the plugin manage the same VMs | USER-GUIDE §9: one tool per infrastructure |
 | `opennms:poll` prints "several IP interface objects associated with the IP address" | Consequence of the duplicates above | Harmless; goes away once the duplicates are deleted |
@@ -55,6 +58,8 @@ proxmox:inventory "host=<PVE_HOST>&scv-alias=<ALIAS>&verify-tls=false"
 | `No reachable Proxmox node (…)` | Every known node is unreachable, or the corosync network is not routed to OpenNMS | Check the network; list the management IPs of the nodes in `host` |
 | No failover on HTTP 401/403 or TLS errors | Intended: the node answered, the others would give the same answer | Fix the token, the rights or `verify-tls` |
 | A monitor does not fail over after the upgrade to 0.2 | The node lacks the `requisition:pve-api-hosts` metadata | Run one import |
+| `Proxmox-HA`, `-Backup`, `-Replication`, `-Ceph` or `-ZFS` disappeared after the upgrade to 0.3 | The cluster does not use that feature (no HA resource, no job, no Ceph, no ZFS pool) | Intended; `proxmox:inventory` lists them under "not added"; force Ceph with `ceph=true` |
+| A health service missing on a new cluster | The API check failed during the first import (`cannot be checked right now`) | Run the import again once the API answers |
 
 ## Monitors
 

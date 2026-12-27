@@ -1,4 +1,4 @@
-# User guide — OpenNMS Proxmox VE plugin (v0.2.0)
+# User guide — OpenNMS Proxmox VE plugin (v0.3.0)
 
 This guide installs the `opennms-proxmox` plugin on OpenNMS Horizon 37 and puts it into production,
 step by step. It is based on the first real deployments (Proxmox VE 8.4, two-node cluster).
@@ -16,7 +16,9 @@ If something goes wrong: [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
   is down, the import and the monitors go through another node automatically.
 - **OS and service discovery**: the OS reported by the guest agent (or declared in Proxmox) becomes the
   `operatingSystem` asset and a `Linux`/`Windows` category; Proxmox tags `svc-http`, `svc-ssh`…
-  declare services.
+  declare services, **added only if their port answers**.
+- **Only real services**: `Proxmox-HA`, `-Backup`, `-Replication`, `-Ceph`, `-ZFS` are added only when
+  the cluster uses the feature, so no service is permanently Down for something you do not have.
 - **Cluster health monitoring**: API, quorum, HA, storage, backups, replication, Ceph, nodes and ZFS,
   without editing `poller-configuration.xml`.
 - **Inventory report** in the Karaf shell (`proxmox:inventory`): every VM with the import decision and
@@ -60,7 +62,8 @@ Tag the VMs to monitor and enable their guest agent:
 
 ```bash
 ./scripts/pve-tag-vms.sh 107 114
-qm set 107 --tags "opennms;prod;svc-ssh;svc-https"     # optional: declare services
+qm set 107 --tags "opennms;prod;svc-ssh;svc-https"     # optional: declare services (checked on 22 and 443)
+qm set 108 --tags "opennms;svc-https-8443"             # service on a non-default port
 ```
 
 In each VM: `apt install qemu-guest-agent` (or `dnf install`), then **Shutdown and Start from Proxmox**
@@ -85,7 +88,7 @@ curl -sk -H 'Authorization: PVEAPIToken=opennms@pve!import=<SECRET>' \
   ```
 - **Local build** (JDK 17+, Maven 3.9): `mvn -B verify`.
 
-The file to use is **`opennms-proxmox-plugin-0.2.0.kar`**.
+The file to use is **`opennms-proxmox-plugin-0.3.0.kar`**.
 
 ---
 
@@ -94,7 +97,7 @@ The file to use is **`opennms-proxmox-plugin-0.2.0.kar`**.
 On the **Core**:
 
 ```bash
-cp opennms-proxmox-plugin-0.2.0.kar /opt/opennms/deploy/
+cp opennms-proxmox-plugin-0.3.0.kar /opt/opennms/deploy/
 echo "opennms-plugins-proxmox" > /opt/opennms/etc/featuresBoot.d/proxmox.boot
 ssh -p 8101 admin@localhost
 ```
@@ -107,7 +110,7 @@ feature:list | grep proxmox
 help proxmox:inventory
 ```
 
-The log must contain "Blueprint bundle cm.third.opennms.proxmox/0.2.0 has been started"
+The log must contain "Blueprint bundle cm.third.opennms.proxmox/0.3.0 has been started"
 (`log:display | grep -i proxmox`).
 
 On a **Minion** (remote site): same thing with `/opt/minion/deploy/`,
@@ -178,6 +181,8 @@ VMID    NAME                  TYPE   NODE        STATE     TAGS              AGE
 Total: 2 VMs/CTs, 1 imported, 1 skipped
 - Running without the 'opennms' tag: 104  -> scripts/pve-tag-vms.sh 104
 - Guest agent disabled: 104  -> qm set <vmid> --agent enabled=1, then Shutdown/Start from Proxmox
+- Declared services not found: 107 HTTPS (port 443 closed on 192.168.4.95)
+- Proxmox health services not added (feature absent): cluster-THIRD: Proxmox-HA (no HA resource), cluster-THIRD: Proxmox-Ceph (Ceph not installed)
 ```
 
 `-f csv` or `-f json` for a spreadsheet or automation. The argument can also be the full
@@ -189,7 +194,8 @@ Total: 2 VMs/CTs, 1 imported, 1 skipped
 opennms:show-import -x proxmox foreign-source=Proxmox-DLA host=192.168.4.254,192.168.4.253 scv-alias=proxmox-dla verify-tls=false networks=192.168.4.0/24
 ```
 
-You should see the hypervisors (`host-…`), a `cluster-…` node, and the tagged VMs.
+You should see the hypervisors (`host-…`), a `cluster-…` node, and the tagged VMs, each with only the
+services that really exist.
 
 **Monitor test**: parameters go **after the IP address**, as `key=value`
 (`-P` selects a poller package, it is not a parameter):

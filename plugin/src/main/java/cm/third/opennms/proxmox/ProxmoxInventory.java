@@ -47,7 +47,10 @@ public class ProxmoxInventory {
     private final boolean includeHosts;
     private final boolean clusterNode;
     private final boolean addServices;
-    private final boolean ceph;
+    /** "auto" (default: only when Ceph answers), "true" or "false". */
+    private final String ceph;
+    private final boolean verifyServices;
+    private final int serviceCheckTimeout;
     private final boolean allIps;
     private final boolean tagsAsCategories;
     private final List<String> categories;
@@ -59,6 +62,10 @@ public class ProxmoxInventory {
     private final boolean osCategories;
     private final String serviceTagPrefix;
     private final boolean inventoryMode;
+    /** Services of the deployed requisition, by foreign ID: kept when they cannot be checked again. */
+    private Map<String, Set<String>> previousServices = Collections.emptyMap();
+    /** TCP check used for the services declared with tags (replaced in tests). */
+    private PortProbe probe = ProxmoxInventory::tcpOpen;
 
     /** Statistics of the last build, for logs and tests. */
     public int seen, kept, skippedTag, skippedState, noIp, fromCache;
@@ -88,7 +95,10 @@ public class ProxmoxInventory {
         this.includeHosts = ProxmoxSettings.boolParam(params, "include-hosts", true);
         this.clusterNode = ProxmoxSettings.boolParam(params, "cluster-node", true);
         this.addServices = ProxmoxSettings.boolParam(params, "monitor-services", true);
-        this.ceph = ProxmoxSettings.boolParam(params, "ceph", false);
+        String c = ProxmoxSettings.blankToNull(params.get("ceph"));
+        this.ceph = c == null ? "auto" : c.trim().toLowerCase(Locale.ROOT);
+        this.verifyServices = ProxmoxSettings.boolParam(params, "verify-services", true);
+        this.serviceCheckTimeout = ProxmoxSettings.intParam(params, "service-check-timeout", 2000);
         this.allIps = ProxmoxSettings.boolParam(params, "all-ips", false);
         this.tagsAsCategories = ProxmoxSettings.boolParam(params, "tags-as-categories", true);
         this.categories = csv(params.getOrDefault("categories", "Proxmox"));
@@ -108,12 +118,39 @@ public class ProxmoxInventory {
                 ? (params.get("service-tag-prefix") == null ? "" : params.get("service-tag-prefix").trim()) : "svc-";
     }
 
+    /** Checks that a TCP port answers. */
+    @FunctionalInterface
+    public interface PortProbe {
+        boolean open(String ip, int port, int timeoutMs);
+    }
+
+    static boolean tcpOpen(String ip, int port, int timeoutMs) {
+        try (java.net.Socket sock = new java.net.Socket()) {
+            sock.connect(new java.net.InetSocketAddress(ip, port), timeoutMs);
+            return true;
+        } catch (java.io.IOException e) {
+            return false;
+        }
+    }
+
+    public ProxmoxInventory withPreviousServices(Map<String, Set<String>> services) {
+        this.previousServices = services == null ? Collections.emptyMap() : services;
+        return this;
+    }
+
+    public ProxmoxInventory withPortProbe(PortProbe probe) {
+        this.probe = probe;
+        return this;
+    }
+
     /** One VM or container and what was decided for it (also used by the inventory report). */
     public static final class Record {
         public long vmid;
         public String name, type, node, status, fid;
         public List<String> tags = new ArrayList<>();
         public List<String> services = new ArrayList<>();
+        /** Services declared with tags but not added, with the reason. */
+        public List<String> skippedServices = new ArrayList<>();
         public String agent = "";
         public String os = "", osFamily, hostname = "";
         public List<String[]> candidates = new ArrayList<>();
@@ -143,12 +180,15 @@ public class ProxmoxInventory {
     public final List<Record> records = new ArrayList<>();
     public final List<Host> hosts = new ArrayList<>();
     public String clusterName;
+    /** Proxmox-* services not added, and why ("cluster-C1: Proxmox-HA (no HA resource)"). */
+    public final List<String> skippedHealth = new ArrayList<>();
 
     public Requisition build() throws ProxmoxException {
         ImmutableRequisition.Builder req = ImmutableRequisition.newBuilder().setForeignSource(foreignSource);
         seen = kept = skippedTag = skippedState = noIp = fromCache = 0;
         records.clear();
         hosts.clear();
+        skippedHealth.clear();
         configCache.clear();
 
         List<Map<String, Object>> status = Json.list(api.get("/cluster/status"));
@@ -181,7 +221,7 @@ public class ProxmoxInventory {
             }
             if (apiIp != null) {
                 ImmutableRequisitionNode.Builder n = node("cluster-" + clusterName, clusterName + labelSuffix);
-                n.addInterface(iface(apiIp, "pve-api", true, clusterServices()));
+                n.addInterface(iface(apiIp, "pve-api", true, clusterServices("cluster-" + clusterName, false)));
                 addCategories(n, "Proxmox-Cluster");
                 n.addAsset("description", "Proxmox VE cluster " + clusterName);
                 n.addAsset("vendor", "Proxmox");
@@ -202,9 +242,12 @@ public class ProxmoxInventory {
                 }
                 List<String> services = new ArrayList<>();
                 if (addServices) {
-                    services.addAll(ProxmoxChecks.HOST_SERVICES.keySet());
+                    services.add("Proxmox-Node");
+                    if (present("host-" + name, "Proxmox-ZFS", hasZfs(name, Json.truthy(e, "online")), "no ZFS pool")) {
+                        services.add("Proxmox-ZFS");
+                    }
                     if (standalone) {
-                        services.addAll(clusterServices()); // no cluster node: the host carries everything
+                        services.addAll(clusterServices("host-" + name, true)); // no cluster node: the host carries everything
                     }
                 }
                 ImmutableRequisitionNode.Builder n = node("host-" + name, name + labelSuffix);
@@ -239,7 +282,7 @@ public class ProxmoxInventory {
             }
             rec.status = Json.str(r, "status") == null ? "" : Json.str(r, "status");
             rec.tags = tags(Json.str(r, "tags"));
-            rec.services = tagServices(rec.tags, serviceTagPrefix);
+            rec.services = new ArrayList<>(tagServices(rec.tags, serviceTagPrefix).keySet());
             rec.agent = "lxc".equals(rec.type) ? "n/a" : "";
             rec.fid = rec.type + "-" + rec.vmid;
             boolean running = "running".equals(rec.status);
@@ -290,6 +333,7 @@ public class ProxmoxInventory {
                 continue;
             }
             rec.ips = ips;
+            verifyTagServices(rec, r);
             req.addNode(vmNode(rec, r));
             rec.imported = true;
             kept++;
@@ -541,15 +585,38 @@ public class ProxmoxInventory {
                 && tag.toLowerCase(Locale.ROOT).startsWith(prefix.toLowerCase(Locale.ROOT));
     }
 
-    static List<String> tagServices(List<String> tags, String prefix) {
-        Set<String> out = new LinkedHashSet<>();
+    /** Default TCP port of each service, used to check it before adding it (null = cannot be checked). */
+    static final Map<String, Integer> SERVICE_PORTS = new HashMap<>();
+
+    static {
+        Object[] kv = {"HTTP", 80, "HTTPS", 443, "SSH", 22, "DNS", 53, "SMTP", 25, "IMAP", 143, "POP3", 110,
+            "FTP", 21, "LDAP", 389, "MS-RDP", 3389, "MySQL", 3306, "PostgreSQL", 5432, "Oracle", 1521,
+            "MSSQL", 1433, "Redis", 6379};
+        for (int i = 0; i < kv.length; i += 2) {
+            SERVICE_PORTS.put((String) kv[i], (Integer) kv[i + 1]);
+        }
+    }
+
+    /**
+     * "svc-https" -> HTTPS (port 443), "svc-https-8443" -> HTTPS (port 8443), "svc-custom-9000" -> CUSTOM (9000),
+     * "svc-ntp" -> NTP (no TCP port: cannot be checked).
+     */
+    static Map<String, Integer> tagServices(List<String> tags, String prefix) {
+        Map<String, Integer> out = new LinkedHashMap<>();
         for (String t : tags) {
             if (isServiceTag(t, prefix)) {
                 String key = t.substring(prefix.length());
-                out.add(SERVICE_ALIASES.getOrDefault(key.toLowerCase(Locale.ROOT), key.toUpperCase(Locale.ROOT)));
+                Integer port = null;
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(.+)-(\\d{1,5})$").matcher(key);
+                if (m.matches() && Integer.parseInt(m.group(2)) > 0 && Integer.parseInt(m.group(2)) < 65536) {
+                    key = m.group(1);
+                    port = Integer.parseInt(m.group(2));
+                }
+                String svc = SERVICE_ALIASES.getOrDefault(key.toLowerCase(Locale.ROOT), key.toUpperCase(Locale.ROOT));
+                out.putIfAbsent(svc, port != null ? port : SERVICE_PORTS.get(svc));
             }
         }
-        return new ArrayList<>(out);
+        return out;
     }
 
     /** Filters candidate (iface, ip) pairs; the first one kept becomes the primary interface. */
@@ -617,15 +684,128 @@ public class ProxmoxInventory {
         }
     }
 
-    private List<String> clusterServices() {
+    // ------------------------------------------------------------------ which services really exist
+
+    /**
+     * Proxmox-* services of the cluster, each one only when the feature exists:
+     * HA resources, replication jobs, backup jobs or vzdump tasks, Ceph. API and Storage always exist;
+     * Quorum only in a cluster.
+     */
+    private List<String> clusterServices(String fid, boolean standaloneHost) {
         List<String> s = new ArrayList<>();
-        if (addServices) {
-            s.addAll(ProxmoxChecks.CLUSTER_SERVICES.keySet());
-            if (ceph) {
-                s.add(ProxmoxChecks.CEPH_SERVICE);
-            }
+        if (!addServices) {
+            return s;
+        }
+        s.add("Proxmox-API");
+        if (!standaloneHost) {
+            s.add("Proxmox-Quorum");
+        } else {
+            skippedHealth.add(fid + ": Proxmox-Quorum (standalone node, no cluster)");
+        }
+        if (present(fid, "Proxmox-HA", nonEmpty("/cluster/ha/resources"), "no HA resource")) {
+            s.add("Proxmox-HA");
+        }
+        s.add("Proxmox-Storage");
+        if (present(fid, "Proxmox-Backup", hasBackups(), "no backup job and no recent vzdump task")) {
+            s.add("Proxmox-Backup");
+        }
+        if (present(fid, "Proxmox-Replication", nonEmpty("/cluster/replication"), "no replication job")) {
+            s.add("Proxmox-Replication");
+        }
+        Boolean cephHere = "true".equals(ceph) ? Boolean.TRUE : "false".equals(ceph) ? Boolean.FALSE : hasCeph();
+        if (present(fid, ProxmoxChecks.CEPH_SERVICE, cephHere, "false".equals(ceph) ? "ceph=false" : "Ceph not installed")) {
+            s.add(ProxmoxChecks.CEPH_SERVICE);
         }
         return s;
+    }
+
+    /**
+     * @param exists TRUE / FALSE from the API, null when the API could not tell (error):
+     *               then the service is kept only if the deployed requisition already had it
+     */
+    private boolean present(String fid, String service, Boolean exists, String whyNot) {
+        if (Boolean.TRUE.equals(exists)) {
+            return true;
+        }
+        if (exists == null && previousServices.getOrDefault(fid, Collections.emptySet()).contains(service)) {
+            LOG.info(fid + ": cannot check " + service + " right now, keeping it");
+            return true;
+        }
+        skippedHealth.add(fid + ": " + service + " (" + (exists == null ? "cannot be checked right now" : whyNot) + ")");
+        return false;
+    }
+
+    private Boolean nonEmpty(String path) {
+        try {
+            return !Json.list(api.get(path)).isEmpty();
+        } catch (ProxmoxException | RuntimeException e) {
+            LOG.fine(path + ": " + e.getMessage());
+            return null;
+        }
+    }
+
+    private Boolean hasBackups() {
+        Boolean jobs = nonEmpty("/cluster/backup");
+        if (Boolean.TRUE.equals(jobs)) {
+            return true;
+        }
+        try {
+            for (Map<String, Object> t : Json.list(api.get("/cluster/tasks"))) {
+                if ("vzdump".equals(Json.str(t, "type"))) {
+                    return true;
+                }
+            }
+            return jobs; // false, or null when the jobs could not be read
+        } catch (ProxmoxException | RuntimeException e) {
+            return jobs == null ? null : Boolean.FALSE.equals(jobs) ? null : jobs;
+        }
+    }
+
+    private Boolean hasCeph() {
+        try {
+            Map<String, Object> st = Json.map(api.get("/cluster/ceph/status"));
+            return st.containsKey("health");
+        } catch (ProxmoxException e) {
+            String m = String.valueOf(e.getMessage()).toLowerCase(Locale.ROOT);
+            // "binary not installed", "not initialized", "rados_connect failed"... = no Ceph here
+            return e.getStatus() >= 400 && e.getStatus() < 600 && e.getStatus() != 401 && e.getStatus() != 403
+                    && (m.contains("ceph") || m.contains("rados") || m.contains("not installed") || m.contains("not initialized")
+                        || e.getStatus() == 501) ? Boolean.FALSE : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private Boolean hasZfs(String node, boolean online) {
+        if (!online) {
+            return null; // offline node: cannot tell
+        }
+        return nonEmpty("/nodes/" + node + "/disks/zfs");
+    }
+
+    /** Keeps the svc-... services whose port answers (or that were already verified). */
+    private void verifyTagServices(Record rec, Map<String, Object> r) {
+        Map<String, Integer> declared = tagServices(rec.tags, serviceTagPrefix);
+        rec.services = new ArrayList<>();
+        Set<String> before = previousServices.getOrDefault(rec.fid, Collections.emptySet());
+        String ip = rec.primaryIp();
+        for (Map.Entry<String, Integer> d : declared.entrySet()) {
+            String svc = d.getKey();
+            Integer port = d.getValue();
+            if (!verifyServices || before.contains(svc)) {
+                rec.services.add(svc); // already verified once: a service down now must stay monitored
+            } else if (port == null) {
+                rec.skippedServices.add(svc + " (cannot be checked: UDP or unknown port; add the port to the tag, e.g. "
+                        + serviceTagPrefix + svc.toLowerCase(Locale.ROOT) + "-8080, or let the detectors find it)");
+            } else if (ip.isEmpty() || !probe.open(ip, port, serviceCheckTimeout)) {
+                rec.skippedServices.add(svc + " (port " + port + " closed on " + ip + ")");
+            } else {
+                rec.services.add(svc);
+            }
+        }
+        for (String sk : rec.skippedServices) {
+            LOG.info(rec.fid + " (" + rec.name + "): service not added: " + sk);
+        }
     }
 
     // ------------------------------------------------------------------ small utilities

@@ -15,7 +15,7 @@ public final class InventoryReport {
 
     /** Columns of the CSV and JSON outputs (same as proxmox2opennms.py). */
     static final List<String> HEADER = java.util.Arrays.asList("cluster", "vmid", "name", "type", "node", "status", "tags",
-            "agent", "os", "hostname", "ip", "ip_source", "all_ips", "services", "decision", "reason");
+            "agent", "os", "hostname", "ip", "ip_source", "all_ips", "services", "skipped_services", "decision", "reason");
 
     public static String render(String format, String section, ProxmoxInventory inv, String apiHost, String requireTag) {
         switch (format == null ? "table" : format.toLowerCase(java.util.Locale.ROOT)) {
@@ -51,7 +51,8 @@ public final class InventoryReport {
                 all.add(c[0] + "=" + c[1]);
             }
             m.put("all_ips", String.join(" ", all));
-            m.put("services", String.join(";", r.services));
+            m.put("services", r.imported ? String.join(";", r.services) : "");
+            m.put("skipped_services", String.join("; ", r.skippedServices));
             m.put("decision", r.imported ? "IMPORTED" : "skipped");
             m.put("reason", r.reason);
             rows.add(m);
@@ -78,6 +79,7 @@ public final class InventoryReport {
                 String.join(";", r.tags), r.agent.isEmpty() ? "-" : r.agent, r.os, r.primaryIp(), dec}, w));
         }
         int imported = 0;
+        List<String> svcMissing = new ArrayList<>();
         List<String> untagged = new ArrayList<>(), noAgent = new ArrayList<>(), deadAgent = new ArrayList<>(), offNet = new ArrayList<>();
         for (ProxmoxInventory.Record r : inv.records) {
             boolean running = "running".equals(r.status);
@@ -92,6 +94,9 @@ public final class InventoryReport {
             }
             if (running && "not responding".equals(r.agent)) {
                 deadAgent.add(String.valueOf(r.vmid));
+            }
+            for (String sk : r.skippedServices) {
+                svcMissing.add(r.vmid + " " + sk);
             }
             if (r.reason.contains("networks")) {
                 offNet.add(String.valueOf(r.vmid));
@@ -113,6 +118,13 @@ public final class InventoryReport {
         }
         if (!offNet.isEmpty()) {
             out.append("- IP outside the networks parameter: ").append(String.join(", ", offNet)).append('\n');
+        }
+        if (!svcMissing.isEmpty()) {
+            out.append("- Declared services not found: ").append(String.join(", ", svcMissing)).append('\n');
+        }
+        if (!inv.skippedHealth.isEmpty()) {
+            out.append("- Proxmox health services not added (feature absent): ")
+               .append(String.join(", ", inv.skippedHealth)).append('\n');
         }
         return out.toString();
     }

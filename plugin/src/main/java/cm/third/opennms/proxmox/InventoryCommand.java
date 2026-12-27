@@ -50,7 +50,8 @@ public class InventoryCommand implements Action {
                 new ProxmoxRequisitionProvider(scv, repository).getRequest(params);
         Map<String, String> p = req.getParameters();
         ProxmoxApi api = new HttpProxmoxApi(ProxmoxSettings.from(p, null));
-        ProxmoxInventory inv = new ProxmoxInventory(api, p, req.getPreviousIps(), true);
+        ProxmoxInventory inv = new ProxmoxInventory(api, p, req.getPreviousIps(), true)
+                .withPreviousServices(req.getPreviousServices());
         inv.build();
         String tag = p.containsKey("require-tag") ? p.get("require-tag") : "opennms";
         System.out.print(InventoryReport.render(format, p.get("foreign-source"), inv, api.currentHost(), tag));

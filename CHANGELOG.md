@@ -5,6 +5,13 @@
   [opennms-proxmox](https://github.com/Rostand76/opennms-proxmox).
 - Release tags are now `vX.Y.Z` (were `plugin-vX.Y.Z`).
 
+## 0.3.0 - 2026-12-27
+Only services that really exist are added.
+- `Proxmox-HA`, `-Backup`, `-Replication`, `-Ceph` and `-ZFS` only when the cluster uses the feature (HA resources, backup jobs or vzdump tasks, replication jobs, Ceph status, ZFS pools); `Proxmox-Quorum` only in a cluster. `ceph` now defaults to `auto`.
+- Services declared with `svc-…` tags are checked with a TCP connection from the Core/Minion before being added (`verify-services`, `service-check-timeout`); `svc-<name>-<port>` for a non-default port.
+- A service already in the deployed requisition is kept when it cannot be checked (API error) or is down, so a temporary failure never removes a service or its history.
+- `proxmox:inventory` lists the services left out and why (`skipped_services` column in CSV/JSON).
+
 ## 0.2.0 - 2026-12-22
 Same discovery as the script v1.1.0, natively in OpenNMS.
 - Failover between cluster nodes: `host` accepts a list; the hypervisors of the deployed requisition are added as entry points (`discover-nodes`); failover on network errors only (`timeout`). The monitors fail over too, through the new `requisition:pve-api-hosts` metadata.
