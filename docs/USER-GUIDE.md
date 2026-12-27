@@ -77,13 +77,13 @@ curl -sk -H 'Authorization: PVEAPIToken=opennms@pve!import=<SECRET>' \
 
 ## 2. Get the `.kar` file
 
-- **GitHub CI**: *Actions* tab → "OpenNMS plugin (Java)" workflow → `opennms-proxmox-plugin` artifact.
+- **GitHub release**: [Releases](https://github.com/Rostand76/opennms-plugin-proxmox/releases), or *Actions* tab → "Build" workflow → `opennms-plugin-proxmox` artifact.
 
   ```bash
-  gh run list --repo Rostand76/opennms-proxmox --branch feature/native-plugin -L 5
-  gh run download <ID> --repo Rostand76/opennms-proxmox -n opennms-proxmox-plugin
+  gh run list --repo Rostand76/opennms-plugin-proxmox -L 5
+  gh run download <ID> --repo Rostand76/opennms-plugin-proxmox -n opennms-plugin-proxmox
   ```
-- **Local build** (JDK 17+, Maven 3.9): `cd opennms-plugin && mvn -B verify`.
+- **Local build** (JDK 17+, Maven 3.9): `mvn -B verify`.
 
 The file to use is **`opennms-proxmox-plugin-0.2.0.kar`**.
 
@@ -253,7 +253,7 @@ opennms:poll -P proxmox -S Proxmox-Quorum -n <NODE_ID> 192.168.4.254
 
 ---
 
-## 9. Moving from the Python script to the plugin
+## 9. Moving from the Python script ([opennms-proxmox](https://github.com/Rostand76/opennms-proxmox)) to the plugin
 
 Never manage the same infrastructure with both tools: the nodes would be duplicated.
 

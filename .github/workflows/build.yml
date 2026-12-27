@@ -1,19 +1,14 @@
-name: OpenNMS plugin (Java)
+name: Build
 
 on:
   push:
     branches: ["**"]
-    paths: ["opennms-plugin/**", ".github/workflows/plugin.yml"]
-    tags: ["plugin-v*"]
+    tags: ["v*"]
   pull_request:
-    paths: ["opennms-plugin/**"]
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: opennms-plugin
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -23,13 +18,15 @@ jobs:
           cache: maven
       - name: Build, test and package the KAR
         run: mvn -B -ntp verify
+      - name: ShellCheck
+        run: shellcheck scripts/*.sh
       - name: Upload KAR
         uses: actions/upload-artifact@v4
         with:
-          name: opennms-proxmox-plugin
-          path: opennms-plugin/assembly/kar/target/*.kar
+          name: opennms-plugin-proxmox
+          path: assembly/kar/target/*.kar
       - name: Attach KAR to the GitHub release
-        if: startsWith(github.ref, 'refs/tags/plugin-v')
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: opennms-plugin/assembly/kar/target/*.kar
+          files: assembly/kar/target/*.kar

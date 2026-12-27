@@ -1,4 +1,4 @@
-# opennms-proxmox — native OpenNMS plugin (v0.2.0)
+# opennms-plugin-proxmox — native OpenNMS plugin for Proxmox VE (v0.2.0)
 
 Java plugin for OpenNMS Horizon 37 (OpenNMS Integration API 2.0.1):
 
@@ -12,6 +12,11 @@ Java plugin for OpenNMS Horizon 37 (OpenNMS Integration API 2.0.1):
 - **`proxmox:inventory`** Karaf command: every VM/CT with the import decision and its reason;
 - the Proxmox API token is stored in the OpenNMS Secure Credentials Vault (SCV).
 
+> Looking for a script instead of a plugin (cron/systemd, no Java)? See
+> [opennms-proxmox](https://github.com/Rostand76/opennms-proxmox), the Python tool this plugin grew out of.
+> Both use the same foreign IDs (`qemu-<vmid>`, `host-<node>`), so you can move from one to the other
+> without losing the nodes' history.
+
 | Document | Content |
 |---|---|
 | [docs/USER-GUIDE.md](docs/USER-GUIDE.md) | Step-by-step installation and production rollout |
@@ -22,8 +27,8 @@ Java plugin for OpenNMS Horizon 37 (OpenNMS Integration API 2.0.1):
 
 ```bash
 # Proxmox: read-only token + tag the guests to monitor
-../scripts/pve-create-token.sh
-../scripts/pve-tag-vms.sh 101 102
+scripts/pve-create-token.sh
+scripts/pve-tag-vms.sh 101 102
 
 # OpenNMS Core
 cp opennms-proxmox-plugin-0.2.0.kar /opt/opennms/deploy/
@@ -49,7 +54,7 @@ mvn -B verify
 ls assembly/kar/target/opennms-proxmox-plugin-*.kar
 ```
 
-CI (GitHub Actions and GitLab CI) builds the `.kar` on every push touching `opennms-plugin/`.
+CI (GitHub Actions and GitLab CI) builds and tests the `.kar` on every push; tags `vX.Y.Z` attach it to a GitHub release.
 
 ## Layout
 
@@ -58,8 +63,9 @@ plugin/           Java code (OSGi bundle) and tests
 karaf-features/   Karaf feature "opennms-plugins-proxmox"
 assembly/kar/     .kar archive to drop into $OPENNMS_HOME/deploy
 docs/             plugin documentation
+scripts/          Proxmox helpers: read-only API token, tagging of the guests
 ```
 
 ## License
 
-MIT, see [../LICENSE](../LICENSE).
+MIT, see [LICENSE](LICENSE).

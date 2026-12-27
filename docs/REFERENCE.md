@@ -2,11 +2,13 @@
 
 > Step-by-step guide: [USER-GUIDE.md](USER-GUIDE.md) · Troubleshooting: [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
 
-This plugin (`opennms-plugin/`) is a native OpenNMS plugin built on the official
-**OpenNMS Integration API** (OIA 2.0.1, OpenNMS Horizon 37). It does what the Python script does,
-inside OpenNMS, and adds cluster health monitoring:
+This plugin is a native OpenNMS plugin built on the official
+**OpenNMS Integration API** (OIA 2.0.1, OpenNMS Horizon 37). It does what the `proxmox2opennms.py` script does,
+inside OpenNMS, and adds cluster health monitoring.
+The script lives in its own repository: [opennms-proxmox](https://github.com/Rostand76/opennms-proxmox).
 
-| | Python script (`../bin/`) | Java plugin (`opennms-plugin/`) |
+
+| | Python script ([opennms-proxmox](https://github.com/Rostand76/opennms-proxmox)) | Java plugin (this repository) |
 |---|---|---|
 | Import VMs / LXC / nodes | ✅ cron / systemd timer | ✅ Provisiond schedule (`requisition://proxmox`) |
 | Runs on a Minion (remote site) | ❌ | ✅ via the `location` parameter |
@@ -20,7 +22,7 @@ Use one or the other for a given requisition, not both.
 
 ## 1. Proxmox side
 
-Create the read-only token with `../scripts/pve-create-token.sh`. The plugin's storage monitor
+Create the read-only token with `scripts/pve-create-token.sh`. The plugin's storage monitor
 needs `Datastore.Audit` in addition to the privileges used by the import:
 
 | Proxmox VE | Role privileges |
@@ -28,15 +30,15 @@ needs `Datastore.Audit` in addition to the privileges used by the import:
 | 7.x / 8.x | `VM.Audit, Sys.Audit, Datastore.Audit, VM.Monitor` |
 | 9.x | `VM.Audit, Sys.Audit, Datastore.Audit, VM.GuestAgent.Audit` |
 
-Tag the guests to import with `opennms` (`../scripts/pve-tag-vms.sh`).
+Tag the guests to import with `opennms` (`scripts/pve-tag-vms.sh`).
 
 ## 2. Build or download the KAR
 
 Every push builds the KAR in CI (GitHub Actions artifact / GitLab job artifact), and tags
-`plugin-vX.Y.Z` attach it to a GitHub release. To build locally (JDK 17+, Maven 3.9):
+`vX.Y.Z` attach it to a GitHub release. To build locally (JDK 17+, Maven 3.9):
 
 ```bash
-mvn -B verify          # from opennms-plugin/
+mvn -B verify
 ls assembly/kar/target/opennms-proxmox-plugin-*.kar
 ```
 
