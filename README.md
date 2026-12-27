@@ -20,6 +20,49 @@ Java plugin for OpenNMS Horizon 37 (OpenNMS Integration API 2.0.1):
 > Both use the same foreign IDs (`qemu-<vmid>`, `host-<node>`), so you can move from one to the other
 > without losing the nodes' history.
 
+## Script or native plugin?
+
+The same project exists in two forms. Both import the same VMs, containers and hypervisors with the
+same foreign IDs, so you can switch from one to the other without losing the nodes' history, but use
+only one of them for a given cluster.
+
+| | Python script ([opennms-proxmox](https://github.com/Rostand76/opennms-proxmox)) | Native plugin (this repository) |
+|---|---|---|
+| What it is | Standalone script next to OpenNMS | Java plugin inside OpenNMS (Integration API) |
+| Scheduling | systemd timer or cron | Provisiond (`requisition://proxmox`, `cron-schedule`) |
+| Installation | `install.sh`, Python 3 | `.kar` dropped in `deploy/`, `feature:install` |
+| Remote sites | the script must reach every Proxmox cluster | runs on the **Minion** of the site (`location=`) |
+| API token | in clear text in an `.ini` file | in the OpenNMS **Secure Credentials Vault** |
+| Import of VMs / LXC / hypervisors | ✅ | ✅ |
+| Failover between cluster nodes | ✅ import | ✅ import **and** monitors |
+| OS discovery, `svc-…` services | ✅ declared as tagged | ✅ **checked** (TCP) before being added |
+| Inventory report | `--inventory` | `proxmox:inventory` in the Karaf shell |
+| Cluster health monitoring | ❌ | ✅ quorum, HA, storage, backups, replication, Ceph, nodes, ZFS |
+| Only services that exist | — | ✅ added only when the cluster uses the feature |
+| Safeguards (empty result, sudden drop) | ✅ | ✅ |
+| Best for | quick start, no Java, a single site | production, several sites, health monitoring |
+
+### What the native plugin adds
+
+- **Health of the cluster, not only of the VMs.** Nine monitors watch what a ping cannot see: lost
+  quorum, HA resources in error, full or unavailable storage, failed backups, broken replication, Ceph
+  health, offline hypervisors and degraded ZFS pools. They come with their own poller package: no edit
+  of `poller-configuration.xml`.
+- **Only real services.** `Proxmox-HA`, `-Backup`, `-Replication`, `-Ceph` and `-ZFS` are added only
+  when the cluster uses the feature, and a `svc-https` tag becomes a service only if port 443 answers.
+  No service stays Down forever for something you do not have.
+- **Remote sites through the Minion.** With `location=<site>`, the API is read and the nodes are polled
+  from the Minion of the site: no network path is needed from the Core to every Proxmox cluster.
+- **No secret in a file.** The API token lives in the OpenNMS Secure Credentials Vault; the
+  requisition and the poller configuration only carry its alias.
+- **Fully managed by OpenNMS.** Imports follow the Provisiond schedule, show up in OpenNMS events and
+  can be tested in the Karaf shell (`show-import`, `poll`, `proxmox:inventory`); there is no timer,
+  cron job or Python runtime to maintain beside OpenNMS.
+- **Resilient monitors.** Each health check knows every node of the cluster: if the node it targets
+  goes down, it asks another one instead of reporting a false API outage.
+
+## Documentation
+
 | Document | Content |
 |---|---|
 | [docs/USER-GUIDE.md](docs/USER-GUIDE.md) | Step-by-step installation and production rollout |
