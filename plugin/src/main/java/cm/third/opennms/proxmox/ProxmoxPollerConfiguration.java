@@ -24,12 +24,26 @@ import org.opennms.integration.api.v1.config.poller.Service;
  */
 public class ProxmoxPollerConfiguration implements PollerConfigurationExtension {
 
+    /** Default response-time repository of Horizon 35+ (installed in /opt/opennms). */
+    public static final String DEFAULT_RRD_REPOSITORY = "/opt/opennms/share/rrd/response";
+
     private final long intervalMs;
     private final List<Parameter> common;
+    private final String rrdRepository;
 
     public ProxmoxPollerConfiguration(long intervalMs, boolean verifyTls, double storageThreshold,
                                       double zfsThreshold, double backupWindowHours) {
+        this(intervalMs, verifyTls, storageThreshold, zfsThreshold, backupWindowHours, DEFAULT_RRD_REPOSITORY);
+    }
+
+    /**
+     * @param rrdRepository where Pollerd stores the response time and the measurements of each check
+     *                      (empty = nothing stored)
+     */
+    public ProxmoxPollerConfiguration(long intervalMs, boolean verifyTls, double storageThreshold,
+                                      double zfsThreshold, double backupWindowHours, String rrdRepository) {
         this.intervalMs = intervalMs;
+        this.rrdRepository = rrdRepository == null ? "" : rrdRepository.trim();
         this.common = Arrays.asList(
                 param(ProxmoxSettings.VERIFY_TLS, String.valueOf(verifyTls)),
                 param("storage-threshold", String.valueOf(storageThreshold)),
@@ -43,6 +57,12 @@ public class ProxmoxPollerConfiguration implements PollerConfigurationExtension 
         for (Map.Entry<String, String> e : ProxmoxChecks.allServices().entrySet()) {
             List<Parameter> params = new ArrayList<>(common);
             params.add(param(ProxmoxChecks.CHECK, e.getValue()));
+            if (!rrdRepository.isEmpty()) {
+                // response/<ip>/pve_<check>.rrd: response time as pve_<check>, plus every measurement of the check
+                params.add(param("rrd-repository", rrdRepository));
+                params.add(param("rrd-base-name", dsName(e.getValue())));
+                params.add(param("ds-name", dsName(e.getValue())));
+            }
             services.add(service(e.getKey(), intervalMs, params));
         }
         return Collections.singletonList(new Package() {
@@ -86,6 +106,11 @@ public class ProxmoxPollerConfiguration implements PollerConfigurationExtension 
             });
         }
         return monitors;
+    }
+
+    /** RRD file and response-time data source of a check: "pve_quorum", "pve_storage"... */
+    public static String dsName(String check) {
+        return "pve_" + check;
     }
 
     // ------------------------------------------------------------------ small model implementations

@@ -1,0 +1,160 @@
+"""Builds grafana/proxmox-cluster.json (OpenNMS Plugin for Grafana: Performance + Entities datasources).
+
+Usage: python3 grafana/make_dashboard.py grafana/proxmox-cluster.json
+"""
+import json, sys
+
+PERF = {"type": "opennms-performance-datasource", "uid": "${ds_perf}"}
+ENT = {"type": "opennms-entity-datasource", "uid": "${ds_entity}"}
+_id = [0]
+
+def nid():
+    _id[0] += 1
+    return _id[0]
+
+def perf(ref, node, attr, label, resource="responseTime[*]"):
+    return {"refId": ref, "datasource": PERF,
+            "performanceType": {"label": "Attribute", "value": 1},
+            "attribute": {"node": {"id": node, "label": node},
+                          "resource": {"id": resource, "label": resource},
+                          "attribute": {"name": attr, "label": attr},
+                          "aggregation": {"label": "AVERAGE"},
+                          "label": label}}
+
+def entity(kind, attribute, ref="A"):
+    return {"refId": ref, "datasource": ENT, "selectType": {"label": kind},
+            "filter": {"limit": 1000, "orderBy": [],
+                       "clauses": [{"restriction": {"attribute": attribute, "comparator": {"id": 1, "label": "EQ"},
+                                                    "value": "$fs"},
+                                    "operator": {"id": 1, "label": "AND"}}]}}
+
+def thresholds(*steps):
+    s = [{"color": "green", "value": None}]
+    for color, v in steps:
+        s.append({"color": color, "value": v})
+    return {"mode": "absolute", "steps": s}
+
+def stat(title, targets, pos, unit="none", th=None, mappings=None, desc="", decimals=None):
+    d = {"defaults": {"unit": unit, "thresholds": th or thresholds(), "mappings": mappings or [],
+                      "color": {"mode": "thresholds"}}, "overrides": []}
+    if decimals is not None:
+        d["defaults"]["decimals"] = decimals
+    return {"id": nid(), "type": "stat", "title": title, "description": desc, "datasource": PERF,
+            "gridPos": pos, "targets": targets, "fieldConfig": d,
+            "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+                        "colorMode": "background", "graphMode": "none", "textMode": "value_and_name",
+                        "justifyMode": "center", "orientation": "auto"}}
+
+def series(title, targets, pos, unit="none", th=None, maxv=None, desc=""):
+    d = {"defaults": {"unit": unit, "custom": {"lineWidth": 2, "fillOpacity": 10, "spanNulls": True,
+                                               "thresholdsStyle": {"mode": "line" if th else "off"}},
+                      "thresholds": th or thresholds(), "color": {"mode": "palette-classic"}}, "overrides": []}
+    if maxv is not None:
+        d["defaults"]["max"] = maxv
+        d["defaults"]["min"] = 0
+    return {"id": nid(), "type": "timeseries", "title": title, "description": desc, "datasource": PERF,
+            "gridPos": pos, "targets": targets, "fieldConfig": d,
+            "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
+                        "tooltip": {"mode": "multi", "sort": "none"}}}
+
+def row(title, y, repeat=None):
+    r = {"id": nid(), "type": "row", "title": title, "collapsed": False, "gridPos": {"h": 1, "w": 24, "x": 0, "y": y},
+         "panels": []}
+    if repeat:
+        r["repeat"] = repeat
+    return r
+
+def P(x, y, w, h):
+    return {"x": x, "y": y, "w": w, "h": h}
+
+C = "$cluster"
+H = "$host"
+pct = thresholds(("orange", 75), ("red", 85))
+one_bad = thresholds(("red", 1))
+panels = []
+
+panels.append(row("Cluster health", 0))
+panels += [
+    stat("Nodes online", [perf("A", C, "nodes_online", "online"), perf("B", C, "nodes_total", "total")], P(0, 1, 4, 4),
+         desc="Hypervisors online / in the cluster (Proxmox-Quorum)."),
+    stat("Busiest storage", [perf("A", C, "storage_max_pct", "used")], P(4, 1, 4, 4), unit="percent", th=pct,
+         desc="Fill level of the fullest storage (Proxmox-Storage).", decimals=1),
+    stat("HA resources in error", [perf("A", C, "ha_errors", "errors")], P(8, 1, 4, 4), th=one_bad,
+         desc="Empty when the cluster has no HA resource (no Proxmox-HA service)."),
+    stat("Failed backups", [perf("A", C, "backups_failed", "failed")], P(12, 1, 4, 4), th=one_bad,
+         desc="vzdump tasks failed in the backup window (Proxmox-Backup)."),
+    stat("Replication failures", [perf("A", C, "replication_failed", "failed")], P(16, 1, 4, 4), th=one_bad,
+         desc="Empty when no replication job exists."),
+    stat("Ceph", [perf("A", C, "ceph_health", "health")], P(20, 1, 4, 4),
+         th=thresholds(("orange", 1), ("red", 2)),
+         mappings=[{"type": "value", "options": {"0": {"text": "HEALTH_OK", "color": "green"},
+                                                  "1": {"text": "HEALTH_WARN", "color": "orange"},
+                                                  "2": {"text": "HEALTH_ERR", "color": "red"}}}],
+         desc="Empty when Ceph is not used (no Proxmox-Ceph service)."),
+    series("Busiest storage over time", [perf("A", C, "storage_max_pct", "busiest storage")], P(0, 5, 12, 8),
+           unit="percent", th=pct, maxv=100),
+    series("Proxmox API response time", [perf("A", C, "pve_api", "API")], P(12, 5, 12, 8), unit="ms",
+           desc="Response time of the cluster API, measured by Proxmox-API."),
+]
+
+panels.append(row("Hypervisor $host", 13, repeat="host"))
+panels += [
+    series("CPU and memory", [perf("A", H, "cpu_pct", "CPU"), perf("B", H, "mem_pct", "memory")], P(0, 14, 12, 8),
+           unit="percent", th=pct, maxv=100, desc="Proxmox-Node, every poll interval."),
+    series("Busiest ZFS pool", [perf("A", H, "zfs_max_pct", "ZFS")], P(12, 14, 6, 8), unit="percent", th=pct, maxv=100,
+           desc="Empty when the hypervisor has no ZFS pool (no Proxmox-ZFS service)."),
+    stat("Uptime", [perf("A", H, "uptime", "uptime")], P(18, 14, 6, 8), unit="s",
+         th=thresholds(), desc="Since the last boot of the hypervisor."),
+]
+
+panels.append(row("Alarms and inventory", 22))
+alarm_panel = {"id": nid(), "type": "opennms-alarm-table-panel", "title": "Alarms of the Proxmox requisition",
+               "datasource": ENT, "gridPos": P(0, 23, 24, 9), "targets": [entity("Alarms", "node.foreignSource")],
+               "options": {}}
+nodes_table = {"id": nid(), "type": "table", "title": "Imported nodes (VMs, containers, hypervisors)",
+               "datasource": ENT, "gridPos": P(0, 32, 24, 10), "targets": [entity("Nodes", "foreignSource")],
+               "fieldConfig": {"defaults": {}, "overrides": []},
+               "options": {"showHeader": True, "cellHeight": "sm", "footer": {"show": False}},
+               "description": "Categories show Proxmox-VM / Proxmox-LXC / Proxmox-Host and Linux / Windows."}
+panels += [alarm_panel, nodes_table]
+
+def ds_var(name, label, plugin):
+    return {"name": name, "label": label, "type": "datasource", "query": plugin, "hide": 0,
+            "current": {}, "options": [], "refresh": 1, "regex": ""}
+
+def node_var(name, label, fid_like, multi):
+    q = "nodeFilter((foreignSource == '$fs') & (foreignId like '%s'))" % fid_like
+    return {"name": name, "label": label, "type": "query", "datasource": PERF, "query": q,
+            "definition": q, "refresh": 1, "multi": multi, "includeAll": multi, "hide": 0,
+            "current": {}, "options": [], "regex": "", "sort": 1}
+
+dashboard = {
+    "__requires": [
+        {"type": "app", "id": "opennms-opennms-app", "name": "OpenNMS Plugin for Grafana", "version": "9.0.0"},
+        {"type": "datasource", "id": "opennms-performance-datasource", "name": "OpenNMS Performance", "version": "9.0.0"},
+        {"type": "datasource", "id": "opennms-entity-datasource", "name": "OpenNMS Entities", "version": "9.0.0"},
+    ],
+    "title": "Proxmox VE cluster (OpenNMS)",
+    "uid": "opennms-proxmox-cluster",
+    "description": "Health of a Proxmox VE cluster imported by opennms-plugin-proxmox: quorum, storage, HA, backups, "
+                   "replication, Ceph, hypervisors, alarms and imported nodes.",
+    "tags": ["proxmox", "opennms", "virtualization"],
+    "editable": True, "graphTooltip": 1, "schemaVersion": 39, "version": 1, "refresh": "5m",
+    "time": {"from": "now-24h", "to": "now"},
+    "links": [{"title": "opennms-plugin-proxmox", "type": "link", "icon": "external link", "targetBlank": True,
+               "url": "https://github.com/Rostand76/opennms-plugin-proxmox"}],
+    "templating": {"list": [
+        ds_var("ds_perf", "Performance datasource", "opennms-performance-datasource"),
+        ds_var("ds_entity", "Entities datasource", "opennms-entity-datasource"),
+        {"name": "fs", "label": "Requisition", "type": "textbox", "query": "Proxmox-DLA", "hide": 0,
+         "current": {"text": "Proxmox-DLA", "value": "Proxmox-DLA"},
+         "options": [{"selected": True, "text": "Proxmox-DLA", "value": "Proxmox-DLA"}]},
+        node_var("cluster", "Cluster", "cluster-%", False),
+        node_var("host", "Hypervisor", "host-%", True),
+    ]},
+    "panels": panels,
+}
+out = sys.argv[1]
+json.dump(dashboard, open(out, "w"), indent=2, ensure_ascii=False)
+open(out, "a").write("\n")
+print(out, len(panels), "panels")

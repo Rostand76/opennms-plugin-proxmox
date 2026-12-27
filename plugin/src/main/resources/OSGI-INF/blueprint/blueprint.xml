@@ -19,6 +19,8 @@
             <cm:property name="storageThreshold" value="85"/>
             <cm:property name="zfsThreshold" value="85"/>
             <cm:property name="backupWindowHours" value="24"/>
+            <!-- where the response time and the measurements of the checks are stored (empty = not stored) -->
+            <cm:property name="rrdRepository" value="/opt/opennms/share/rrd/response"/>
         </cm:default-properties>
     </cm:property-placeholder>
 
@@ -53,6 +55,7 @@
             <argument value="${storageThreshold}"/>
             <argument value="${zfsThreshold}"/>
             <argument value="${backupWindowHours}"/>
+            <argument value="${rrdRepository}"/>
         </bean>
     </service>
 </blueprint>

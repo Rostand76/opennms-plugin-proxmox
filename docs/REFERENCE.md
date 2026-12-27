@@ -1,4 +1,4 @@
-# OpenNMS Proxmox VE plugin — reference (v0.3.0)
+# OpenNMS Proxmox VE plugin — reference (v0.4.0)
 
 > Step-by-step guide: [USER-GUIDE.md](USER-GUIDE.md) · Troubleshooting: [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
 
@@ -47,7 +47,7 @@ ls assembly/kar/target/opennms-proxmox-plugin-*.kar
 On the **Core** (and on every **Minion** that will import or poll a remote cluster):
 
 ```bash
-cp opennms-proxmox-plugin-0.3.0.kar /opt/opennms/deploy/        # Minion: /opt/minion/deploy/
+cp opennms-proxmox-plugin-0.4.0.kar /opt/opennms/deploy/        # Minion: /opt/minion/deploy/
 ssh -p 8101 admin@localhost                                    # Minion: port 8201
 ```
 ```
@@ -239,14 +239,19 @@ With a self-signed Proxmox certificate, set `verifyTls = false` before the first
 ```properties
 pollInterval = 300000
 verifyTls = false
+# response time + measurements of each check, for graphs and Grafana (empty = not stored)
+rrdRepository = /opt/opennms/share/rrd/response
 storageThreshold = 85
 zfsThreshold = 85
 backupWindowHours = 24
 ```
 
-## Known limitations (v0.2.x)
+Each check stores its response time and its measurements in `<rrdRepository>/<ip>/pve_<check>.rrd`
+(`nodes_online`, `storage_max_pct`, `cpu_pct`, `mem_pct`, `zfs_max_pct`…): the full list and the Grafana
+dashboard are in [GRAFANA.md](GRAFANA.md).
+
+## Known limitations (v0.4.x)
 
 - The OIA 2.0.1 requisition model has no `parent-foreign-id`, so VMs cannot yet be linked to
   their hypervisor for path-outage suppression. This would need an addition to the OIA.
-- Poller properties (storage %, CPU, RAM…) are returned but not graphed yet.
 - Proxmox Backup Server is not monitored yet.

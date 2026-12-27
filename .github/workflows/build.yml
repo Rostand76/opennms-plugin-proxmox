@@ -20,6 +20,10 @@ jobs:
         run: mvn -B -ntp verify
       - name: ShellCheck
         run: shellcheck scripts/*.sh
+      - name: Grafana dashboard is valid and up to date
+        run: |
+          python3 grafana/make_dashboard.py /tmp/dashboard.json
+          cmp /tmp/dashboard.json grafana/proxmox-cluster.json
       - name: Upload KAR
         uses: actions/upload-artifact@v4
         with:

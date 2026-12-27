@@ -1,4 +1,4 @@
-# opennms-plugin-proxmox — native OpenNMS plugin for Proxmox VE (v0.3.0)
+# opennms-plugin-proxmox — native OpenNMS plugin for Proxmox VE (v0.4.0)
 
 ![opennms-plugin-proxmox: native OpenNMS plugin for Proxmox VE](docs/images/opennms-plugin-proxmox-social.png)
 
@@ -13,6 +13,8 @@ Java plugin for OpenNMS Horizon 37 (OpenNMS Integration API 2.0.1):
 - **OS and service discovery**: `operatingSystem` asset, `Linux`/`Windows` categories, services declared
   with Proxmox tags `svc-…`, added only if their port answers;
 - **`proxmox:inventory`** Karaf command: every VM/CT with the import decision and its reason;
+- **Grafana dashboard** ([grafana/proxmox-cluster.json](grafana/proxmox-cluster.json)): quorum, storage,
+  HA, backups, replication, Ceph, CPU/RAM and ZFS of each hypervisor, alarms and imported nodes;
 - the Proxmox API token is stored in the OpenNMS Secure Credentials Vault (SCV).
 
 > Looking for a script instead of a plugin (cron/systemd, no Java)? See
@@ -37,6 +39,7 @@ only one of them for a given cluster.
 | Failover between cluster nodes | ✅ import | ✅ import **and** monitors |
 | OS discovery, `svc-…` services | ✅ declared as tagged | ✅ **checked** (TCP) before being added |
 | Inventory report | `--inventory` | `proxmox:inventory` in the Karaf shell |
+| Grafana dashboard | ❌ | ✅ from the data OpenNMS stores (no exporter) |
 | Cluster health monitoring | ❌ | ✅ quorum, HA, storage, backups, replication, Ceph, nodes, ZFS |
 | Only services that exist | — | ✅ added only when the cluster uses the feature |
 | Safeguards (empty result, sudden drop) | ✅ | ✅ |
@@ -68,6 +71,7 @@ only one of them for a given cluster.
 | [docs/USER-GUIDE.md](docs/USER-GUIDE.md) | Step-by-step installation and production rollout |
 | [docs/REFERENCE.md](docs/REFERENCE.md) | Parameters, discovery, monitors, settings, limitations |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Symptoms, causes and fixes |
+| [docs/GRAFANA.md](docs/GRAFANA.md) | Grafana dashboard: stored measurements, import, variables |
 
 ## Quick start
 
@@ -77,7 +81,7 @@ scripts/pve-create-token.sh
 scripts/pve-tag-vms.sh 101 102
 
 # OpenNMS Core
-cp opennms-proxmox-plugin-0.3.0.kar /opt/opennms/deploy/
+cp opennms-proxmox-plugin-0.4.0.kar /opt/opennms/deploy/
 echo "verifyTls = false" > /opt/opennms/etc/cm.third.opennms.proxmox.cfg   # self-signed Proxmox certificate
 ssh -p 8101 admin@localhost
 ```
@@ -109,6 +113,7 @@ plugin/           Java code (OSGi bundle) and tests
 karaf-features/   Karaf feature "opennms-plugins-proxmox"
 assembly/kar/     .kar archive to drop into $OPENNMS_HOME/deploy
 docs/             plugin documentation
+grafana/          Grafana dashboard (OpenNMS Plugin for Grafana)
 scripts/          Proxmox helpers: read-only API token, tagging of the guests
 docs/images/      banner (GitHub social preview) and avatar (GitLab project)
 ```

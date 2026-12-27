@@ -48,7 +48,7 @@ public class ProxmoxMonitorTest {
         assertEquals(Status.Up, r.getStatus());
         assertEquals("10.20.4.254", host[0]); // the polled interface is the API host
         assertNotNull(r.getProperties().get(PollerResult.PROPERTY_RESPONSE_TIME));
-        assertEquals(1, r.getProperties().get("nodes-online"));
+        assertEquals(1, r.getProperties().get("nodes_online"));
     }
 
     @Test

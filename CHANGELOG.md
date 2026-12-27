@@ -5,6 +5,12 @@
   [opennms-proxmox](https://github.com/Rostand76/opennms-proxmox).
 - Release tags are now `vX.Y.Z` (were `plugin-vX.Y.Z`).
 
+## 0.4.0 - 2026-12-27
+Grafana dashboard.
+- The poller package stores the response time and the measurements of every check (`rrdRepository` setting, default `/opt/opennms/share/rrd/response`): `<ip>/pve_<check>.rrd`. Before, they were computed but not stored.
+- Measurements renamed to valid RRD data source names: `nodes_online`, `storage_max_pct`, `cpu_pct`… (were `nodes-online`…).
+- `grafana/proxmox-cluster.json`: cluster health, one row per hypervisor, alarms and imported nodes, on the OpenNMS Plugin for Grafana (Performance + Entities datasources). See `docs/GRAFANA.md`.
+
 ## 0.3.0 - 2026-12-27
 Only services that really exist are added.
 - `Proxmox-HA`, `-Backup`, `-Replication`, `-Ceph` and `-ZFS` only when the cluster uses the feature (HA resources, backup jobs or vzdump tasks, replication jobs, Ceph status, ZFS pools); `Proxmox-Quorum` only in a cluster. `ceph` now defaults to `auto`.

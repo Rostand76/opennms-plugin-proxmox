@@ -28,7 +28,7 @@ public class ProxmoxHealthTest {
     public void quorum() throws Exception {
         ProxmoxHealth.Result r = run(new FakeProxmoxApi().on("/cluster/status", CLUSTER_OK), "quorum");
         assertTrue(r.reason, r.up);
-        assertEquals(2, r.properties.get("nodes-online"));
+        assertEquals(2, r.properties.get("nodes_online"));
         r = run(new FakeProxmoxApi().on("/cluster/status", "[{\"type\":\"cluster\",\"name\":\"C\",\"quorate\":0},"
                 + "{\"type\":\"node\",\"name\":\"a\",\"online\":1},{\"type\":\"node\",\"name\":\"b\",\"online\":0}]"), "quorum");
         assertFalse(r.up);
@@ -61,7 +61,7 @@ public class ProxmoxHealthTest {
         ProxmoxHealth.Result r = run(new FakeProxmoxApi().on("/cluster/resources?type=storage", storages), "storage");
         assertFalse(r.up);
         assertEquals("storage above 85% or unavailable: nfs 90.0%", r.reason);
-        assertEquals(90.0, r.properties.get("storage-max-pct"));
+        assertEquals(90.0, r.properties.get("storage_max_pct"));
         assertTrue(run(new FakeProxmoxApi().on("/cluster/resources?type=storage", storages), "storage",
                 "storage-threshold", "95").up);
         assertTrue(run(new FakeProxmoxApi().on("/cluster/resources?type=storage", storages), "storage",
@@ -87,7 +87,7 @@ public class ProxmoxHealthTest {
                 + "{\"type\":\"qmstart\",\"node\":\"a\",\"status\":\"failed\",\"starttime\":" + NOW + ",\"endtime\":" + NOW + "}]";
         ProxmoxHealth.Result r = run(new FakeProxmoxApi().on("/cluster/tasks", tasks), "backup");
         assertTrue(r.reason, r.up);                       // old failure outside 24h, warnings tolerated
-        assertEquals(2, r.properties.get("backups-ok"));
+        assertEquals(2, r.properties.get("backups_ok"));
         assertFalse(run(new FakeProxmoxApi().on("/cluster/tasks", tasks), "backup", "backup-window-hours", "72").up);
         assertFalse(run(new FakeProxmoxApi().on("/cluster/tasks", tasks), "backup", "backup-warnings-down", "true").up);
     }
@@ -110,8 +110,8 @@ public class ProxmoxHealthTest {
         ProxmoxHealth.Result n = run(new FakeProxmoxApi().on("/nodes/pve01/status",
                 "{\"uptime\":864000,\"cpu\":0.125,\"memory\":{\"used\":4,\"total\":16}}"), "node", "pve-node", "pve01");
         assertTrue(n.up);
-        assertEquals(25.0, n.properties.get("mem-pct"));
-        assertEquals(12.5, n.properties.get("cpu-pct"));
+        assertEquals(25.0, n.properties.get("mem_pct"));
+        assertEquals(12.5, n.properties.get("cpu_pct"));
 
         assertFalse(run(new FakeProxmoxApi().on("/nodes/pve01/disks/zfs",
                 "[{\"name\":\"rpool\",\"health\":\"DEGRADED\",\"size\":100,\"alloc\":10}]"), "zfs", "pve-node", "pve01").up);

@@ -1,0 +1,1310 @@
+{
+  "__requires": [
+    {
+      "type": "app",
+      "id": "opennms-opennms-app",
+      "name": "OpenNMS Plugin for Grafana",
+      "version": "9.0.0"
+    },
+    {
+      "type": "datasource",
+      "id": "opennms-performance-datasource",
+      "name": "OpenNMS Performance",
+      "version": "9.0.0"
+    },
+    {
+      "type": "datasource",
+      "id": "opennms-entity-datasource",
+      "name": "OpenNMS Entities",
+      "version": "9.0.0"
+    }
+  ],
+  "title": "Proxmox VE cluster (OpenNMS)",
+  "uid": "opennms-proxmox-cluster",
+  "description": "Health of a Proxmox VE cluster imported by opennms-plugin-proxmox: quorum, storage, HA, backups, replication, Ceph, hypervisors, alarms and imported nodes.",
+  "tags": [
+    "proxmox",
+    "opennms",
+    "virtualization"
+  ],
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5m",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "links": [
+    {
+      "title": "opennms-plugin-proxmox",
+      "type": "link",
+      "icon": "external link",
+      "targetBlank": true,
+      "url": "https://github.com/Rostand76/opennms-plugin-proxmox"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "ds_perf",
+        "label": "Performance datasource",
+        "type": "datasource",
+        "query": "opennms-performance-datasource",
+        "hide": 0,
+        "current": {},
+        "options": [],
+        "refresh": 1,
+        "regex": ""
+      },
+      {
+        "name": "ds_entity",
+        "label": "Entities datasource",
+        "type": "datasource",
+        "query": "opennms-entity-datasource",
+        "hide": 0,
+        "current": {},
+        "options": [],
+        "refresh": 1,
+        "regex": ""
+      },
+      {
+        "name": "fs",
+        "label": "Requisition",
+        "type": "textbox",
+        "query": "Proxmox-DLA",
+        "hide": 0,
+        "current": {
+          "text": "Proxmox-DLA",
+          "value": "Proxmox-DLA"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "Proxmox-DLA",
+            "value": "Proxmox-DLA"
+          }
+        ]
+      },
+      {
+        "name": "cluster",
+        "label": "Cluster",
+        "type": "query",
+        "datasource": {
+          "type": "opennms-performance-datasource",
+          "uid": "${ds_perf}"
+        },
+        "query": "nodeFilter((foreignSource == '$fs') & (foreignId like 'cluster-%'))",
+        "definition": "nodeFilter((foreignSource == '$fs') & (foreignId like 'cluster-%'))",
+        "refresh": 1,
+        "multi": false,
+        "includeAll": false,
+        "hide": 0,
+        "current": {},
+        "options": [],
+        "regex": "",
+        "sort": 1
+      },
+      {
+        "name": "host",
+        "label": "Hypervisor",
+        "type": "query",
+        "datasource": {
+          "type": "opennms-performance-datasource",
+          "uid": "${ds_perf}"
+        },
+        "query": "nodeFilter((foreignSource == '$fs') & (foreignId like 'host-%'))",
+        "definition": "nodeFilter((foreignSource == '$fs') & (foreignId like 'host-%'))",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "current": {},
+        "options": [],
+        "regex": "",
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Cluster health",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Nodes online",
+      "description": "Hypervisors online / in the cluster (Proxmox-Quorum).",
+      "datasource": {
+        "type": "opennms-performance-datasource",
+        "uid": "${ds_perf}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$cluster",
+              "label": "$cluster"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "nodes_online",
+              "label": "nodes_online"
+            },
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "online"
+          }
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$cluster",
+              "label": "$cluster"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "nodes_total",
+              "label": "nodes_total"
+            },
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "total"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Busiest storage",
+      "description": "Fill level of the fullest storage (Proxmox-Storage).",
+      "datasource": {
+        "type": "opennms-performance-datasource",
+        "uid": "${ds_perf}"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$cluster",
+              "label": "$cluster"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "storage_max_pct",
+              "label": "storage_max_pct"
+            },
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "used"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          },
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "HA resources in error",
+      "description": "Empty when the cluster has no HA resource (no Proxmox-HA service).",
+      "datasource": {
+        "type": "opennms-performance-datasource",
+        "uid": "${ds_perf}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$cluster",
+              "label": "$cluster"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "ha_errors",
+              "label": "ha_errors"
+            },
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "errors"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Failed backups",
+      "description": "vzdump tasks failed in the backup window (Proxmox-Backup).",
+      "datasource": {
+        "type": "opennms-performance-datasource",
+        "uid": "${ds_perf}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$cluster",
+              "label": "$cluster"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "backups_failed",
+              "label": "backups_failed"
+            },
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "failed"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Replication failures",
+      "description": "Empty when no replication job exists.",
+      "datasource": {
+        "type": "opennms-performance-datasource",
+        "uid": "${ds_perf}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$cluster",
+              "label": "$cluster"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "replication_failed",
+              "label": "replication_failed"
+            },
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "failed"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Ceph",
+      "description": "Empty when Ceph is not used (no Proxmox-Ceph service).",
+      "datasource": {
+        "type": "opennms-performance-datasource",
+        "uid": "${ds_perf}"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$cluster",
+              "label": "$cluster"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "ceph_health",
+              "label": "ceph_health"
+            },
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "health"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 2
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "HEALTH_OK",
+                  "color": "green"
+                },
+                "1": {
+                  "text": "HEALTH_WARN",
+                  "color": "orange"
+                },
+                "2": {
+                  "text": "HEALTH_ERR",
+                  "color": "red"
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Busiest storage over time",
+      "description": "",
+      "datasource": {
+        "type": "opennms-performance-datasource",
+        "uid": "${ds_perf}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$cluster",
+              "label": "$cluster"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "storage_max_pct",
+              "label": "storage_max_pct"
+            },
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "busiest storage"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "max": 100,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Proxmox API response time",
+      "description": "Response time of the cluster API, measured by Proxmox-API.",
+      "datasource": {
+        "type": "opennms-performance-datasource",
+        "uid": "${ds_perf}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$cluster",
+              "label": "$cluster"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "pve_api",
+              "label": "pve_api"
+            },
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "API"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "Hypervisor $host",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 13
+      },
+      "panels": [],
+      "repeat": "host"
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "CPU and memory",
+      "description": "Proxmox-Node, every poll interval.",
+      "datasource": {
+        "type": "opennms-performance-datasource",
+        "uid": "${ds_perf}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$host",
+              "label": "$host"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "cpu_pct",
+              "label": "cpu_pct"
+            },
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "CPU"
+          }
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$host",
+              "label": "$host"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "mem_pct",
+              "label": "mem_pct"
+            },
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "memory"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "max": 100,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Busiest ZFS pool",
+      "description": "Empty when the hypervisor has no ZFS pool (no Proxmox-ZFS service).",
+      "datasource": {
+        "type": "opennms-performance-datasource",
+        "uid": "${ds_perf}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$host",
+              "label": "$host"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "zfs_max_pct",
+              "label": "zfs_max_pct"
+            },
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "ZFS"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 85
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "max": 100,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "Uptime",
+      "description": "Since the last boot of the hypervisor.",
+      "datasource": {
+        "type": "opennms-performance-datasource",
+        "uid": "${ds_perf}"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 14,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$host",
+              "label": "$host"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "uptime",
+              "label": "uptime"
+            },
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "uptime"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 14,
+      "type": "row",
+      "title": "Alarms and inventory",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 22
+      },
+      "panels": []
+    },
+    {
+      "id": 15,
+      "type": "opennms-alarm-table-panel",
+      "title": "Alarms of the Proxmox requisition",
+      "datasource": {
+        "type": "opennms-entity-datasource",
+        "uid": "${ds_entity}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-entity-datasource",
+            "uid": "${ds_entity}"
+          },
+          "selectType": {
+            "label": "Alarms"
+          },
+          "filter": {
+            "limit": 1000,
+            "orderBy": [],
+            "clauses": [
+              {
+                "restriction": {
+                  "attribute": "node.foreignSource",
+                  "comparator": {
+                    "id": 1,
+                    "label": "EQ"
+                  },
+                  "value": "$fs"
+                },
+                "operator": {
+                  "id": 1,
+                  "label": "AND"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "options": {}
+    },
+    {
+      "id": 16,
+      "type": "table",
+      "title": "Imported nodes (VMs, containers, hypervisors)",
+      "datasource": {
+        "type": "opennms-entity-datasource",
+        "uid": "${ds_entity}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-entity-datasource",
+            "uid": "${ds_entity}"
+          },
+          "selectType": {
+            "label": "Nodes"
+          },
+          "filter": {
+            "limit": 1000,
+            "orderBy": [],
+            "clauses": [
+              {
+                "restriction": {
+                  "attribute": "foreignSource",
+                  "comparator": {
+                    "id": 1,
+                    "label": "EQ"
+                  },
+                  "value": "$fs"
+                },
+                "operator": {
+                  "id": 1,
+                  "label": "AND"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "description": "Categories show Proxmox-VM / Proxmox-LXC / Proxmox-Host and Linux / Windows."
+    }
+  ]
+}

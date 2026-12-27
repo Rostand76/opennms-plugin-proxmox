@@ -17,3 +17,10 @@ shellcheck:
   image: koalaman/shellcheck-alpine:stable
   script:
     - shellcheck scripts/*.sh
+
+dashboard:
+  stage: test
+  image: python:3-alpine
+  script:
+    - python3 grafana/make_dashboard.py /tmp/dashboard.json
+    - cmp /tmp/dashboard.json grafana/proxmox-cluster.json

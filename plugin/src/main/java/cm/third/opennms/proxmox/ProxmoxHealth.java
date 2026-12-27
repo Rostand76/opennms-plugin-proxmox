@@ -34,6 +34,7 @@ public class ProxmoxHealth {
             return new Result(false, reason);
         }
 
+        /** Numeric properties are stored by Pollerd as RRD data sources: names must match [A-Za-z0-9_]{1,19}. */
         Result with(String key, Number value) {
             properties.put(key, value);
             return this;
@@ -95,19 +96,19 @@ public class ProxmoxHealth {
             }
         }
         if (cluster == null) {
-            return Result.up("standalone node (no cluster)").with("nodes-online", online).with("nodes-total", total);
+            return Result.up("standalone node (no cluster)").with("nodes_online", online).with("nodes_total", total);
         }
         String name = Json.str(cluster, "name");
         if (!Json.truthy(cluster, "quorate")) {
             return Result.down("cluster " + name + " has LOST QUORUM (" + online + "/" + total + " nodes online)")
-                    .with("nodes-online", online).with("nodes-total", total);
+                    .with("nodes_online", online).with("nodes_total", total);
         }
         if (!offline.isEmpty() && ProxmoxSettings.boolParam(p, "offline-node-down", true)) {
             return Result.down("cluster " + name + " quorate but node(s) offline: " + String.join(", ", offline))
-                    .with("nodes-online", online).with("nodes-total", total);
+                    .with("nodes_online", online).with("nodes_total", total);
         }
         return Result.up("cluster " + name + " quorate, " + online + "/" + total + " nodes online")
-                .with("nodes-online", online).with("nodes-total", total);
+                .with("nodes_online", online).with("nodes_total", total);
     }
 
     Result ha() throws ProxmoxException {
@@ -127,10 +128,10 @@ public class ProxmoxHealth {
             }
         }
         if (!bad.isEmpty()) {
-            return Result.down("HA problem: " + String.join(", ", bad)).with("ha-services", services).with("ha-errors", bad.size());
+            return Result.down("HA problem: " + String.join(", ", bad)).with("ha_services", services).with("ha_errors", bad.size());
         }
         return Result.up(services == 0 ? "no HA resources" : services + " HA resource(s) OK")
-                .with("ha-services", services).with("ha-errors", 0);
+                .with("ha_services", services).with("ha_errors", 0);
     }
 
     Result storage() throws ProxmoxException {
@@ -174,14 +175,14 @@ public class ProxmoxHealth {
         if (seen.isEmpty()) {
             // Proxmox hides storages the token may not audit: never report a misleading "0 %" as healthy
             return Result.down("no storage visible to the API token: add the Datastore.Audit privilege to its role "
-                    + "(pveum role modify OpenNMS-Import -privs ...)").with("storage-max-pct", 0);
+                    + "(pveum role modify OpenNMS-Import -privs ...)").with("storage_max_pct", 0);
         }
         if (!problems.isEmpty()) {
             return Result.down(String.format(Locale.ROOT, "storage above %.0f%% or unavailable: %s", threshold,
-                    String.join(", ", problems))).with("storage-max-pct", rounded);
+                    String.join(", ", problems))).with("storage_max_pct", rounded);
         }
         return Result.up(String.format(Locale.ROOT, "fullest storage %s at %.1f%%",
-                maxName == null ? "(no capacity reported)" : maxName, max)).with("storage-max-pct", rounded);
+                maxName == null ? "(no capacity reported)" : maxName, max)).with("storage_max_pct", rounded);
     }
 
     Result backup() throws ProxmoxException {
@@ -209,9 +210,9 @@ public class ProxmoxHealth {
         long hours = windowSec / 3600;
         if (!failed.isEmpty()) {
             return Result.down("backup failed in the last " + hours + "h: " + String.join("; ", failed))
-                    .with("backups-ok", ok).with("backups-failed", failed.size());
+                    .with("backups_ok", ok).with("backups_failed", failed.size());
         }
-        return Result.up(ok + " backup job(s) OK in the last " + hours + "h").with("backups-ok", ok).with("backups-failed", 0);
+        return Result.up(ok + " backup job(s) OK in the last " + hours + "h").with("backups_ok", ok).with("backups_failed", 0);
     }
 
     Result replication() throws ProxmoxException {
@@ -229,22 +230,22 @@ public class ProxmoxHealth {
         }
         if (!failed.isEmpty()) {
             return Result.down("replication failing: " + String.join("; ", failed))
-                    .with("replication-jobs", jobs).with("replication-failed", failed.size());
+                    .with("replication_jobs", jobs).with("replication_failed", failed.size());
         }
         return Result.up(jobs == 0 ? "no replication job" : jobs + " replication job(s) OK")
-                .with("replication-jobs", jobs).with("replication-failed", 0);
+                .with("replication_jobs", jobs).with("replication_failed", 0);
     }
 
     Result ceph() throws ProxmoxException {
         Map<String, Object> health = Json.map(Json.map(api.get("/cluster/ceph/status")).get("health"));
         String status = Json.str(health, "status");
         if ("HEALTH_OK".equals(status)) {
-            return Result.up("Ceph HEALTH_OK").with("ceph-health", 0);
+            return Result.up("Ceph HEALTH_OK").with("ceph_health", 0);
         }
         if ("HEALTH_WARN".equals(status) && !ProxmoxSettings.boolParam(p, "ceph-warn-down", false)) {
-            return Result.up("Ceph HEALTH_WARN").with("ceph-health", 1);
+            return Result.up("Ceph HEALTH_WARN").with("ceph_health", 1);
         }
-        return Result.down("Ceph " + status).with("ceph-health", "HEALTH_WARN".equals(status) ? 1 : 2);
+        return Result.down("Ceph " + status).with("ceph_health", "HEALTH_WARN".equals(status) ? 1 : 2);
     }
 
     Result node() throws ProxmoxException {
@@ -255,8 +256,8 @@ public class ProxmoxHealth {
         double cpuPct = Json.num(s, "cpu", 0) * 100.0;
         return Result.up(String.format(Locale.ROOT, "node %s up %dd, CPU %.0f%%, RAM %.0f%%", node,
                         (long) Json.num(s, "uptime", 0) / 86400, cpuPct, memPct))
-                .with("cpu-pct", Math.round(cpuPct * 10) / 10.0)
-                .with("mem-pct", Math.round(memPct * 10) / 10.0)
+                .with("cpu_pct", Math.round(cpuPct * 10) / 10.0)
+                .with("mem_pct", Math.round(memPct * 10) / 10.0)
                 .with("uptime", (long) Json.num(s, "uptime", 0));
     }
 
@@ -284,10 +285,10 @@ public class ProxmoxHealth {
         }
         double rounded = Math.round(max * 10) / 10.0;
         if (!problems.isEmpty()) {
-            return Result.down("ZFS on " + node + ": " + String.join(", ", problems)).with("zfs-max-pct", rounded);
+            return Result.down("ZFS on " + node + ": " + String.join(", ", problems)).with("zfs_max_pct", rounded);
         }
         return Result.up(pools == 0 ? "no ZFS pool on " + node : pools + " ZFS pool(s) ONLINE on " + node)
-                .with("zfs-max-pct", rounded);
+                .with("zfs_max_pct", rounded);
     }
 
     private String pveNode() {
