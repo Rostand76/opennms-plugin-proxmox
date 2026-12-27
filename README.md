@@ -1,5 +1,7 @@
 # opennms-plugin-proxmox — native OpenNMS plugin for Proxmox VE (v0.2.0)
 
+![opennms-plugin-proxmox: native OpenNMS plugin for Proxmox VE](docs/images/opennms-plugin-proxmox-social.png)
+
 Java plugin for OpenNMS Horizon 37 (OpenNMS Integration API 2.0.1):
 
 - **`requisition://proxmox`**: automatic import of Proxmox VE virtual machines, LXC containers
@@ -64,6 +66,7 @@ karaf-features/   Karaf feature "opennms-plugins-proxmox"
 assembly/kar/     .kar archive to drop into $OPENNMS_HOME/deploy
 docs/             plugin documentation
 scripts/          Proxmox helpers: read-only API token, tagging of the guests
+docs/images/      banner (GitHub social preview) and avatar (GitLab project)
 ```
 
 ## License
