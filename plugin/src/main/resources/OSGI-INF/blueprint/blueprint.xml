@@ -21,6 +21,10 @@
             <cm:property name="backupWindowHours" value="24"/>
             <!-- where the response time and the measurements of the checks are stored (empty = not stored) -->
             <cm:property name="rrdRepository" value="/opt/opennms/share/rrd/response"/>
+            <!-- Proxmox-Quorum Down when a node is offline even if the cluster keeps quorum -->
+            <cm:property name="offlineNodeDown" value="true"/>
+            <!-- Proxmox-Ceph Down on HEALTH_WARN, not only HEALTH_ERR -->
+            <cm:property name="cephWarnDown" value="false"/>
         </cm:default-properties>
     </cm:property-placeholder>
 
@@ -56,6 +60,8 @@
             <argument value="${zfsThreshold}"/>
             <argument value="${backupWindowHours}"/>
             <argument value="${rrdRepository}"/>
+            <argument value="${offlineNodeDown}"/>
+            <argument value="${cephWarnDown}"/>
         </bean>
     </service>
 </blueprint>

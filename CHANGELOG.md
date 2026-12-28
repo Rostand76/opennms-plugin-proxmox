@@ -10,6 +10,8 @@
   downtime periods with `Duration.getSeconds()` while Pollerd reads milliseconds, so "delete after 5 days"
   became "delete after 7 min 12 s". The package now has one period from the first failure, at the normal
   interval, with no deletion: the requisition alone decides which services exist.
+- `offlineNodeDown` and `cephWarnDown` settings in `cm.third.opennms.proxmox.cfg`: before, `offline-node-down`
+  and `ceph-warn-down` could not reach the checks (they run in Pollerd, not at import time).
 - Docs: an upgrade always ends with an import.
 
 ## 0.5.1 - 2026-12-28

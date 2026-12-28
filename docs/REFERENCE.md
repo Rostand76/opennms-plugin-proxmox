@@ -231,12 +231,12 @@ the services left out and why.
 | Service | On | Down when |
 |---|---|---|
 | `Proxmox-API` | cluster node | no node of the cluster answers, or token rejected |
-| `Proxmox-Quorum` | cluster node | quorum lost, or a node offline (`offline-node-down`) |
+| `Proxmox-Quorum` | cluster node | quorum lost, or a node offline (`offlineNodeDown = true`, the default) |
 | `Proxmox-HA` | cluster node | HA resource in `error` / `fence` / `recovery`, HA quorum lost |
 | `Proxmox-Storage` | cluster node | a storage ≥ `storage-threshold` % or not available, or no storage visible (missing `Datastore.Audit`); the storages of an offline node are skipped (that node is reported by `Proxmox-Quorum` and `Proxmox-Node`) |
 | `Proxmox-Backup` | cluster node | a `vzdump` job failed in the last `backup-window-hours` |
 | `Proxmox-Replication` | cluster node | a replication job has failures |
-| `Proxmox-Ceph` | cluster node (Ceph present) | `HEALTH_ERR` (or `HEALTH_WARN` with `ceph-warn-down=true`) |
+| `Proxmox-Ceph` | cluster node (Ceph present) | `HEALTH_ERR` (or `HEALTH_WARN` with `cephWarnDown = true`) |
 | `Proxmox-Node` | each hypervisor | node API unreachable (reports CPU / RAM / uptime) |
 | `Proxmox-ZFS` | each hypervisor | pool not `ONLINE` or ≥ `zfs-threshold` % |
 
@@ -256,6 +256,10 @@ rrdRepository = /opt/opennms/share/rrd/response
 storageThreshold = 85
 zfsThreshold = 85
 backupWindowHours = 24
+# Proxmox-Quorum Down when a node is offline although the cluster keeps quorum (false: only on lost quorum)
+offlineNodeDown = true
+# Proxmox-Ceph Down on HEALTH_WARN too (default: only HEALTH_ERR)
+cephWarnDown = false
 ```
 
 Each check stores its response time and its measurements in `<rrdRepository>/<ip>/pve_<check>.rrd`

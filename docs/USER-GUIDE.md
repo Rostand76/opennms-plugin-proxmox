@@ -151,6 +151,8 @@ zfsThreshold = 85
 backupWindowHours = 24
 # where the measurements are stored, for graphs and the Grafana dashboard (docs/GRAFANA.md)
 rrdRepository = /opt/opennms/share/rrd/response
+# false: Proxmox-Quorum goes Down only when the cluster loses quorum (an offline node is reported by its own node)
+offlineNodeDown = true
 ```
 
 ```bash

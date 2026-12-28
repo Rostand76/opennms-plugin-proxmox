@@ -52,13 +52,25 @@ public class ProxmoxPollerConfiguration implements PollerConfigurationExtension 
      */
     public ProxmoxPollerConfiguration(long intervalMs, boolean verifyTls, double storageThreshold,
                                       double zfsThreshold, double backupWindowHours, String rrdRepository) {
+        this(intervalMs, verifyTls, storageThreshold, zfsThreshold, backupWindowHours, rrdRepository, true, false);
+    }
+
+    /**
+     * @param offlineNodeDown Proxmox-Quorum goes Down when a node is offline even if the cluster keeps quorum
+     * @param cephWarnDown    Proxmox-Ceph goes Down on HEALTH_WARN (not only HEALTH_ERR)
+     */
+    public ProxmoxPollerConfiguration(long intervalMs, boolean verifyTls, double storageThreshold,
+                                      double zfsThreshold, double backupWindowHours, String rrdRepository,
+                                      boolean offlineNodeDown, boolean cephWarnDown) {
         this.intervalMs = intervalMs;
         this.rrdRepository = rrdRepository == null ? "" : rrdRepository.trim();
         this.common = Arrays.asList(
                 param(ProxmoxSettings.VERIFY_TLS, String.valueOf(verifyTls)),
                 param("storage-threshold", String.valueOf(storageThreshold)),
                 param("zfs-threshold", String.valueOf(zfsThreshold)),
-                param("backup-window-hours", String.valueOf(backupWindowHours)));
+                param("backup-window-hours", String.valueOf(backupWindowHours)),
+                param("offline-node-down", String.valueOf(offlineNodeDown)),
+                param("ceph-warn-down", String.valueOf(cephWarnDown)));
     }
 
     @Override

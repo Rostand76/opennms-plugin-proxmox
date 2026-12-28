@@ -70,4 +70,17 @@ public class PollerStorageTest {
         assertFalse(d.get(0).getDelete().isPresent());
         assertEquals(Long.valueOf(300_000L), d.get(0).getInterval().get());
     }
+
+    /** offline-node-down and ceph-warn-down reach the checks through the poller package (cfg file). */
+    @Test
+    public void quorumAndCephSettingsReachTheChecks() {
+        Map<String, String> def = params(new ProxmoxPollerConfiguration(300_000, false, 85, 85, 24)
+                .getPackages().get(0).getServices().get(0));
+        assertEquals("true", def.get("offline-node-down"));
+        assertEquals("false", def.get("ceph-warn-down"));
+        Map<String, String> set = params(new ProxmoxPollerConfiguration(300_000, false, 85, 85, 24,
+                "/opt/opennms/share/rrd/response", false, true).getPackages().get(0).getServices().get(0));
+        assertEquals("false", set.get("offline-node-down"));
+        assertEquals("true", set.get("ceph-warn-down"));
+    }
 }
