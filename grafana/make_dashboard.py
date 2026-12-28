@@ -118,9 +118,13 @@ panels += [
 ]
 
 panels.append(row("Alarms and inventory", 22))
-alarm_panel = {"id": nid(), "type": "opennms-alarm-table-panel", "title": "Alarms of the Proxmox requisition",
+# A plain Grafana table: the plugin's own alarm table panel needs options that differ between
+# plugin versions and fails with "reading 'alarmTableAlarms'" when they are missing.
+alarm_panel = {"id": nid(), "type": "table", "title": "Alarms of the Proxmox requisition",
                "datasource": ENT, "gridPos": P(0, 23, 24, 9), "targets": [entity("Alarms", "node.foreignSource")],
-               "options": {}}
+               "fieldConfig": {"defaults": {}, "overrides": []},
+               "options": {"showHeader": True, "cellHeight": "sm", "footer": {"show": False}},
+               "description": "Current alarms of the nodes of the requisition. Empty when everything is fine."}
 nodes_table = {"id": nid(), "type": "table", "title": "Imported nodes (VMs, containers, hypervisors)",
                "datasource": ENT, "gridPos": P(0, 32, 24, 10), "targets": [entity("Nodes", "foreignSource")],
                "fieldConfig": {"defaults": {}, "overrides": []},

@@ -1,9 +1,14 @@
 # Changelog
 
 ## Unreleased
+
 - Moved to its own repository (`opennms-plugin-proxmox`), with its history. The Python script stays in
   [opennms-proxmox](https://github.com/Rostand76/opennms-proxmox).
 - Release tags are now `vX.Y.Z` (were `plugin-vX.Y.Z`).
+
+### Fixed
+- Grafana: the alarms panel is now a standard table fed by the OpenNMS Entities datasource. The
+  plugin's alarm table panel failed with `Cannot read properties of undefined (reading 'alarmTableAlarms')`.
 
 ## 0.5.2 - 2026-12-28
 - Pollerd no longer deletes `Proxmox-*` services that are down. Horizon 37 maps the begin/end of a plugin's

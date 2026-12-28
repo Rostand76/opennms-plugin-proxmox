@@ -1327,7 +1327,7 @@
     },
     {
       "id": 15,
-      "type": "opennms-alarm-table-panel",
+      "type": "table",
       "title": "Alarms of the Proxmox requisition",
       "datasource": {
         "type": "opennms-entity-datasource",
@@ -1371,7 +1371,18 @@
           }
         }
       ],
-      "options": {}
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "description": "Current alarms of the nodes of the requisition. Empty when everything is fine."
     },
     {
       "id": 16,
