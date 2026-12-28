@@ -1496,7 +1496,41 @@
           "show": false
         }
       },
-      "description": "Current alarms of the nodes of the requisition. Empty when everything is fine."
+      "description": "Current alarms of the nodes of the requisition. Empty when everything is fine.",
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "Severity",
+                "Node Label",
+                "Log Message",
+                "Count",
+                "Last Event Time",
+                "First Event Time",
+                "Acked By",
+                "ID"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "Severity": 0,
+              "Node Label": 1,
+              "Log Message": 2,
+              "Count": 3,
+              "Last Event Time": 4,
+              "First Event Time": 5,
+              "Acked By": 6,
+              "ID": 7
+            }
+          }
+        }
+      ]
     },
     {
       "id": 16,
@@ -1555,7 +1589,39 @@
           "show": false
         }
       },
-      "description": "Categories show Proxmox-VM / Proxmox-LXC / Proxmox-Host and Linux / Windows."
+      "description": "Categories show Proxmox-VM / Proxmox-LXC / Proxmox-Host and Linux / Windows.",
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "Label",
+                "Foreign ID",
+                "Primary IP Interface",
+                "Categories",
+                "Operating System",
+                "Last Poll Time",
+                "ID"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "Label": 0,
+              "Foreign ID": 1,
+              "Primary IP Interface": 2,
+              "Categories": 3,
+              "Operating System": 4,
+              "Last Poll Time": 5,
+              "ID": 6
+            }
+          }
+        }
+      ]
     }
   ]
 }

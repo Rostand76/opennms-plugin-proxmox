@@ -173,6 +173,17 @@ nodes_table = {"id": nid(), "type": "table", "title": "Imported nodes (VMs, cont
                "fieldConfig": {"defaults": {}, "overrides": []},
                "options": {"showHeader": True, "cellHeight": "sm", "footer": {"show": False}},
                "description": "Categories show Proxmox-VM / Proxmox-LXC / Proxmox-Host and Linux / Windows."}
+def keep_columns(panel, names):
+    """The Entities datasource returns every column; keep the useful ones, in this order (missing ones are skipped)."""
+    panel["transformations"] = [
+        {"id": "filterFieldsByName", "options": {"include": {"names": names}}},
+        {"id": "organize", "options": {"indexByName": {n: i for i, n in enumerate(names)}}}]
+    return panel
+
+keep_columns(alarm_panel, ["Severity", "Node Label", "Log Message", "Count", "Last Event Time", "First Event Time",
+                           "Acked By", "ID"])
+keep_columns(nodes_table, ["Label", "Foreign ID", "Primary IP Interface", "Categories", "Operating System",
+                           "Last Poll Time", "ID"])
 panels += [alarm_panel, nodes_table]
 
 def ds_var(name, label, plugin):
