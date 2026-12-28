@@ -354,7 +354,7 @@
       "id": 4,
       "type": "stat",
       "title": "HA resources in error",
-      "description": "Empty when the cluster has no HA resource (no Proxmox-HA service).",
+      "description": "\"no HA\" when the cluster has no HA resource (no Proxmox-HA service).",
       "datasource": {
         "type": "opennms-performance-datasource",
         "uid": "${ds_perf}"
@@ -416,7 +416,8 @@
           "mappings": [],
           "color": {
             "mode": "thresholds"
-          }
+          },
+          "noValue": "no HA"
         },
         "overrides": []
       },
@@ -458,7 +459,7 @@
       "id": 5,
       "type": "stat",
       "title": "Failed backups",
-      "description": "vzdump tasks failed in the backup window (Proxmox-Backup).",
+      "description": "vzdump tasks failed in the backup window (Proxmox-Backup). \"no backup job\" when none is scheduled.",
       "datasource": {
         "type": "opennms-performance-datasource",
         "uid": "${ds_perf}"
@@ -520,7 +521,8 @@
           "mappings": [],
           "color": {
             "mode": "thresholds"
-          }
+          },
+          "noValue": "no backup job"
         },
         "overrides": []
       },
@@ -562,7 +564,7 @@
       "id": 6,
       "type": "stat",
       "title": "Replication failures",
-      "description": "Empty when no replication job exists.",
+      "description": "\"no replication\" when no replication job exists.",
       "datasource": {
         "type": "opennms-performance-datasource",
         "uid": "${ds_perf}"
@@ -624,7 +626,8 @@
           "mappings": [],
           "color": {
             "mode": "thresholds"
-          }
+          },
+          "noValue": "no replication"
         },
         "overrides": []
       },
@@ -666,7 +669,7 @@
       "id": 7,
       "type": "stat",
       "title": "Ceph",
-      "description": "Empty when Ceph is not used (no Proxmox-Ceph service).",
+      "description": "\"not used\" when Ceph is not used (no Proxmox-Ceph service).",
       "datasource": {
         "type": "opennms-performance-datasource",
         "uid": "${ds_perf}"
@@ -750,7 +753,8 @@
           ],
           "color": {
             "mode": "thresholds"
-          }
+          },
+          "noValue": "not used"
         },
         "overrides": []
       },
@@ -1133,7 +1137,29 @@
         },
         "overrides": []
       },
-      "transformations": [],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "pattern": "^(Time|.*-node\\[.*)$"
+            }
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)-node\\[.*$",
+            "renamePattern": "$1"
+          }
+        }
+      ],
       "options": {
         "legend": {
           "displayMode": "list",
@@ -1150,7 +1176,7 @@
       "id": 12,
       "type": "timeseries",
       "title": "Busiest ZFS pool",
-      "description": "Empty when the hypervisor has no ZFS pool (no Proxmox-ZFS service).",
+      "description": "\"no ZFS pool\" when the hypervisor has none (no Proxmox-ZFS service).",
       "datasource": {
         "type": "opennms-performance-datasource",
         "uid": "${ds_perf}"
@@ -1224,12 +1250,35 @@
           "color": {
             "mode": "palette-classic"
           },
+          "noValue": "no ZFS pool",
           "max": 100,
           "min": 0
         },
         "overrides": []
       },
-      "transformations": [],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "pattern": "^(Time|.*-node\\[.*)$"
+            }
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)-node\\[.*$",
+            "renamePattern": "$1"
+          }
+        }
+      ],
       "options": {
         "legend": {
           "displayMode": "list",
@@ -1308,7 +1357,29 @@
         },
         "overrides": []
       },
-      "transformations": [],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "pattern": "^(Time|.*-node\\[.*)$"
+            }
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*?)-node\\[.*$",
+            "renamePattern": "$1"
+          }
+        }
+      ],
       "options": {
         "reduceOptions": {
           "calcs": [

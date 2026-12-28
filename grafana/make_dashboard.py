@@ -54,34 +54,47 @@ def combine(alias):
             {"id": "calculateField", "options": {"mode": "reduceRow", "reduce": {"reducer": "max"},
                                                  "replaceFields": True, "alias": alias}}]
 
+def tidy():
+    """With a sub-attribute, the plugin returns the values in a series named
+    "<label>-node[...].responseTime[<ip>]-pve_<check>", next to an empty series named "<label>".
+    Keep the series with values and give it back its label."""
+    return [{"id": "joinByField", "options": {"mode": "outer"}},
+            {"id": "filterFieldsByName", "options": {"include": {"pattern": "^(Time|.*-node\\[.*)$"}}},
+            {"id": "renameByRegex", "options": {"regex": "^(.*?)-node\\[.*$", "renamePattern": "$1"}}]
+
 def thresholds(*steps):
     s = [{"color": "green", "value": None}]
     for color, v in steps:
         s.append({"color": color, "value": v})
     return {"mode": "absolute", "steps": s}
 
-def stat(title, targets, pos, unit="none", th=None, mappings=None, desc="", decimals=None, cluster=False):
+def stat(title, targets, pos, unit="none", th=None, mappings=None, desc="", decimals=None, cluster=False,
+         novalue=None):
     d = {"defaults": {"unit": unit, "thresholds": th or thresholds(), "mappings": mappings or [],
                       "color": {"mode": "thresholds"}}, "overrides": []}
+    if novalue:
+        d["defaults"]["noValue"] = novalue
     if decimals is not None:
         d["defaults"]["decimals"] = decimals
     return {"id": nid(), "type": "stat", "title": title, "description": desc, "datasource": PERF,
             "gridPos": pos, "targets": targets, "fieldConfig": d,
-            "transformations": combine(title) if cluster else [],
+            "transformations": combine(title) if cluster else tidy(),
             "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
                         "colorMode": "background", "graphMode": "none", "textMode": "value_and_name",
                         "justifyMode": "center", "orientation": "auto"}}
 
-def series(title, targets, pos, unit="none", th=None, maxv=None, desc="", cluster=False):
+def series(title, targets, pos, unit="none", th=None, maxv=None, desc="", cluster=False, novalue=None):
     d = {"defaults": {"unit": unit, "custom": {"lineWidth": 2, "fillOpacity": 10, "spanNulls": True,
                                                "thresholdsStyle": {"mode": "line" if th else "off"}},
                       "thresholds": th or thresholds(), "color": {"mode": "palette-classic"}}, "overrides": []}
+    if novalue:
+        d["defaults"]["noValue"] = novalue
     if maxv is not None:
         d["defaults"]["max"] = maxv
         d["defaults"]["min"] = 0
     return {"id": nid(), "type": "timeseries", "title": title, "description": desc, "datasource": PERF,
             "gridPos": pos, "targets": targets, "fieldConfig": d,
-            "transformations": combine(targets[0]["attribute"]["label"]) if cluster else [],
+            "transformations": combine(targets[0]["attribute"]["label"]) if cluster else tidy(),
             "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
                         "tooltip": {"mode": "multi", "sort": "none"}}}
 
@@ -108,17 +121,19 @@ panels += [
     stat("Busiest storage", [perf("A", C, "storage_max_pct", "used")], P(4, 1, 4, 4), unit="percent", th=pct,
          desc="Fill level of the fullest storage (Proxmox-Storage).", decimals=1, cluster=True),
     stat("HA resources in error", [perf("A", C, "ha_errors", "errors")], P(8, 1, 4, 4), th=one_bad, cluster=True,
-         desc="Empty when the cluster has no HA resource (no Proxmox-HA service)."),
+         novalue="no HA",
+         desc="\"no HA\" when the cluster has no HA resource (no Proxmox-HA service)."),
     stat("Failed backups", [perf("A", C, "backups_failed", "failed")], P(12, 1, 4, 4), th=one_bad, cluster=True,
-         desc="vzdump tasks failed in the backup window (Proxmox-Backup)."),
+         novalue="no backup job",
+         desc="vzdump tasks failed in the backup window (Proxmox-Backup). \"no backup job\" when none is scheduled."),
     stat("Replication failures", [perf("A", C, "replication_failed", "failed")], P(16, 1, 4, 4), th=one_bad,
-         cluster=True, desc="Empty when no replication job exists."),
+         cluster=True, novalue="no replication", desc="\"no replication\" when no replication job exists."),
     stat("Ceph", [perf("A", C, "ceph_health", "health")], P(20, 1, 4, 4), cluster=True,
          th=thresholds(("orange", 1), ("red", 2)),
          mappings=[{"type": "value", "options": {"0": {"text": "HEALTH_OK", "color": "green"},
                                                   "1": {"text": "HEALTH_WARN", "color": "orange"},
                                                   "2": {"text": "HEALTH_ERR", "color": "red"}}}],
-         desc="Empty when Ceph is not used (no Proxmox-Ceph service)."),
+         novalue="not used", desc="\"not used\" when Ceph is not used (no Proxmox-Ceph service)."),
     series("Busiest storage over time", [perf("A", C, "storage_max_pct", "busiest storage")], P(0, 5, 12, 8),
            unit="percent", th=pct, maxv=100, cluster=True),
     series("Proxmox API response time", [perf("A", C, "pve_api", "API (slowest entry point)")], P(12, 5, 12, 8),
@@ -131,7 +146,7 @@ panels += [
     series("CPU and memory", [perf("A", H, "cpu_pct", "CPU"), perf("B", H, "mem_pct", "memory")], P(0, 14, 12, 8),
            unit="percent", th=pct, maxv=100, desc="Proxmox-Node, every poll interval."),
     series("Busiest ZFS pool", [perf("A", H, "zfs_max_pct", "ZFS")], P(12, 14, 6, 8), unit="percent", th=pct, maxv=100,
-           desc="Empty when the hypervisor has no ZFS pool (no Proxmox-ZFS service)."),
+           novalue="no ZFS pool", desc="\"no ZFS pool\" when the hypervisor has none (no Proxmox-ZFS service)."),
     stat("Uptime", [perf("A", H, "uptime", "uptime")], P(18, 14, 6, 8), unit="s",
          th=thresholds(), desc="Since the last boot of the hypervisor."),
 ]
