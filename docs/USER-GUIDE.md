@@ -1,4 +1,4 @@
-# User guide — OpenNMS Proxmox VE plugin (v0.5.0)
+# User guide — OpenNMS Proxmox VE plugin (v0.5.1)
 
 This guide installs the `opennms-proxmox` plugin on OpenNMS Horizon 37 and puts it into production,
 step by step. It is based on the first real deployments (Proxmox VE 8.4, two-node cluster).
@@ -88,7 +88,7 @@ curl -sk -H 'Authorization: PVEAPIToken=opennms@pve!import=<SECRET>' \
   ```
 - **Local build** (JDK 17+, Maven 3.9): `mvn -B verify`.
 
-The file to use is **`opennms-proxmox-plugin-0.5.0.kar`**.
+The file to use is **`opennms-proxmox-plugin-0.5.1.kar`**.
 
 ---
 
@@ -97,7 +97,7 @@ The file to use is **`opennms-proxmox-plugin-0.5.0.kar`**.
 On the **Core**:
 
 ```bash
-cp opennms-proxmox-plugin-0.5.0.kar /opt/opennms/deploy/
+cp opennms-proxmox-plugin-0.5.1.kar /opt/opennms/deploy/
 echo "opennms-plugins-proxmox" > /opt/opennms/etc/featuresBoot.d/proxmox.boot
 ssh -p 8101 admin@localhost
 ```
@@ -110,7 +110,7 @@ feature:list | grep proxmox
 help proxmox:inventory
 ```
 
-The log must contain "Blueprint bundle cm.third.opennms.proxmox/0.5.0 has been started"
+The log must contain "Blueprint bundle cm.third.opennms.proxmox/0.5.1 has been started"
 (`log:display | grep -i proxmox`).
 
 On a **Minion** (remote site): same thing with `/opt/minion/deploy/`,
@@ -253,10 +253,15 @@ sudo -u postgres psql opennms -c "select n.nodeid, sv.servicename, ifs.status fr
 sudo -u postgres psql opennms -c "select n.nodelabel, sv.servicename, o.iflostservice from outages o join ifservices ifs on ifs.id=o.ifserviceid join service sv on sv.serviceid=ifs.serviceid join ipinterface i on i.id=ifs.ipinterfaceid join node n on n.nodeid=i.nodeid where n.foreignsource='Proxmox-DLA' and o.ifregainedservice is null;"
 ```
 
-Real polling test (token read from the vault through the node metadata):
+Why a check is down: the message the check returned is stored with the outage event (no token needed).
+`opennms:poll -P proxmox` does not work: that command only knows the packages of `poller-configuration.xml`,
+not the plugin's.
 
-```
-opennms:poll -P proxmox -S Proxmox-Quorum -n <NODE_ID> 192.168.4.254
+```bash
+sudo -u postgres psql opennms -c "select e.eventtime, e.ipaddr, sv.servicename, p.value as reason
+  from events e join service sv on sv.serviceid=e.serviceid
+  left join event_parameters p on p.eventid=e.eventid and p.name='eventReason'
+  where e.nodeid=<NODE_ID> and e.eventuei like '%nodeLostService' order by e.eventtime desc limit 10;"
 ```
 
 ---

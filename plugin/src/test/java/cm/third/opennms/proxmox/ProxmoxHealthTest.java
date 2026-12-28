@@ -123,4 +123,29 @@ public class ProxmoxHealthTest {
     public void unknownCheck() throws Exception {
         run(new FakeProxmoxApi(), "nope");
     }
+
+    @Test
+    public void storagesOfAnOfflineNodeAreSkipped() throws Exception {
+        // pv01 is down: its local storages are "unknown"; the shared NFS is seen through pv02
+        String storages = "["
+                + "{\"storage\":\"local\",\"node\":\"pv01\",\"status\":\"unknown\"},"
+                + "{\"storage\":\"local-lvm\",\"node\":\"pv01\",\"status\":\"unknown\"},"
+                + "{\"storage\":\"nfs\",\"node\":\"pv01\",\"shared\":1,\"status\":\"unknown\"},"
+                + "{\"storage\":\"nfs\",\"node\":\"pv02\",\"disk\":40,\"maxdisk\":100,\"shared\":1,\"status\":\"available\"},"
+                + "{\"storage\":\"local\",\"node\":\"pv02\",\"disk\":20,\"maxdisk\":100,\"status\":\"available\"}]";
+        String nodes = "[{\"node\":\"pv01\",\"status\":\"offline\"},{\"node\":\"pv02\",\"status\":\"online\"}]";
+        ProxmoxHealth.Result r = run(new FakeProxmoxApi().on("/cluster/resources?type=storage", storages)
+                .on("/cluster/resources?type=node", nodes), "storage");
+        assertTrue(r.reason, r.up);
+        assertEquals("fullest storage nfs at 40.0% (storages of offline node(s) pv01 skipped)", r.reason);
+        assertEquals(40.0, r.properties.get("storage_max_pct"));
+        // a real problem on an online node is still reported
+        String full = storages.replace("\"disk\":40", "\"disk\":95");
+        ProxmoxHealth.Result r2 = run(new FakeProxmoxApi().on("/cluster/resources?type=storage", full)
+                .on("/cluster/resources?type=node", nodes), "storage");
+        assertFalse(r2.up);
+        assertTrue(r2.reason, r2.reason.startsWith("storage above 85% or unavailable: nfs 95.0%"));
+        // node states unreadable: nothing is skipped (previous behaviour)
+        assertFalse(run(new FakeProxmoxApi().on("/cluster/resources?type=storage", storages), "storage").up);
+    }
 }

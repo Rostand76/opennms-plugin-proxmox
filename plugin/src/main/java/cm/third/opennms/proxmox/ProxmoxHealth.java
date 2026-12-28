@@ -142,10 +142,18 @@ public class ProxmoxHealth {
         double max = 0;
         String maxName = null;
         List<String> problems = new ArrayList<>();
+        // The storages of an offline node are "unknown": that node is already reported (Proxmox-Quorum,
+        // Proxmox-Node), so they are skipped; a shared storage is then judged through the online nodes.
+        Set<String> offline = offlineNodes();
+        Set<String> skipped = new LinkedHashSet<>();
         for (Map<String, Object> s : Json.list(api.get("/cluster/resources?type=storage"))) {
             String storage = Json.str(s, "storage");
             String node = Json.str(s, "node");
             if (storage == null || (ex != null && ex.matcher(storage).matches())) {
+                continue;
+            }
+            if (node != null && offline.contains(node)) {
+                skipped.add(node);
                 continue;
             }
             boolean shared = Json.truthy(s, "shared");
@@ -172,6 +180,10 @@ public class ProxmoxHealth {
             }
         }
         double rounded = Math.round(max * 10) / 10.0;
+        String note = skipped.isEmpty() ? "" : " (storages of offline node(s) " + String.join(", ", skipped) + " skipped)";
+        if (seen.isEmpty() && !skipped.isEmpty()) {
+            return Result.up("no storage on the online nodes" + note).with("storage_max_pct", 0);
+        }
         if (seen.isEmpty()) {
             // Proxmox hides storages the token may not audit: never report a misleading "0 %" as healthy
             return Result.down("no storage visible to the API token: add the Datastore.Audit privilege to its role "
@@ -179,10 +191,26 @@ public class ProxmoxHealth {
         }
         if (!problems.isEmpty()) {
             return Result.down(String.format(Locale.ROOT, "storage above %.0f%% or unavailable: %s", threshold,
-                    String.join(", ", problems))).with("storage_max_pct", rounded);
+                    String.join(", ", problems)) + note).with("storage_max_pct", rounded);
         }
         return Result.up(String.format(Locale.ROOT, "fullest storage %s at %.1f%%",
-                maxName == null ? "(no capacity reported)" : maxName, max)).with("storage_max_pct", rounded);
+                maxName == null ? "(no capacity reported)" : maxName, max) + note).with("storage_max_pct", rounded);
+    }
+
+    /** Nodes reported offline by the cluster; empty when that cannot be read (then nothing is skipped). */
+    private Set<String> offlineNodes() {
+        Set<String> out = new LinkedHashSet<>();
+        try {
+            for (Map<String, Object> n : Json.list(api.get("/cluster/resources?type=node"))) {
+                String status = Json.str(n, "status");
+                if (Json.str(n, "node") != null && status != null && !"online".equals(status)) {
+                    out.add(Json.str(n, "node"));
+                }
+            }
+        } catch (ProxmoxException | RuntimeException e) {
+            out.clear();
+        }
+        return out;
     }
 
     Result backup() throws ProxmoxException {

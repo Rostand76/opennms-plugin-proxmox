@@ -1,4 +1,4 @@
-# OpenNMS Proxmox VE plugin — reference (v0.5.0)
+# OpenNMS Proxmox VE plugin — reference (v0.5.1)
 
 > Step-by-step guide: [USER-GUIDE.md](USER-GUIDE.md) · Troubleshooting: [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
 
@@ -47,7 +47,7 @@ ls assembly/kar/target/opennms-proxmox-plugin-*.kar
 On the **Core** (and on every **Minion** that will import or poll a remote cluster):
 
 ```bash
-cp opennms-proxmox-plugin-0.5.0.kar /opt/opennms/deploy/        # Minion: /opt/minion/deploy/
+cp opennms-proxmox-plugin-0.5.1.kar /opt/opennms/deploy/        # Minion: /opt/minion/deploy/
 ssh -p 8101 admin@localhost                                    # Minion: port 8201
 ```
 ```
@@ -232,7 +232,7 @@ the services left out and why.
 | `Proxmox-API` | cluster node | no node of the cluster answers, or token rejected |
 | `Proxmox-Quorum` | cluster node | quorum lost, or a node offline (`offline-node-down`) |
 | `Proxmox-HA` | cluster node | HA resource in `error` / `fence` / `recovery`, HA quorum lost |
-| `Proxmox-Storage` | cluster node | a storage ≥ `storage-threshold` % or not available, or no storage visible (missing `Datastore.Audit`) |
+| `Proxmox-Storage` | cluster node | a storage ≥ `storage-threshold` % or not available, or no storage visible (missing `Datastore.Audit`); the storages of an offline node are skipped (that node is reported by `Proxmox-Quorum` and `Proxmox-Node`) |
 | `Proxmox-Backup` | cluster node | a `vzdump` job failed in the last `backup-window-hours` |
 | `Proxmox-Replication` | cluster node | a replication job has failures |
 | `Proxmox-Ceph` | cluster node (Ceph present) | `HEALTH_ERR` (or `HEALTH_WARN` with `ceph-warn-down=true`) |

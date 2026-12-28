@@ -5,6 +5,11 @@
   [opennms-proxmox](https://github.com/Rostand76/opennms-proxmox).
 - Release tags are now `vX.Y.Z` (were `plugin-vX.Y.Z`).
 
+## 0.5.1 - 2026-12-28
+- `Proxmox-Storage` skips the storages of offline nodes (`pv01/local unknown`): that node is already reported by
+  `Proxmox-Quorum` and `Proxmox-Node`. A shared storage is judged through the online nodes.
+- Docs: `opennms:poll -P proxmox` does not work (plugin package); read the outage reason in the database instead.
+
 ## 0.5.0 - 2026-12-28
 The cluster node no longer goes down with one hypervisor.
 - `cluster-<name>` gets one interface per hypervisor, each with the cluster checks. Before, it had only the

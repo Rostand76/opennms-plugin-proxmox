@@ -1,4 +1,4 @@
-# opennms-plugin-proxmox — native OpenNMS plugin for Proxmox VE (v0.5.0)
+# opennms-plugin-proxmox — native OpenNMS plugin for Proxmox VE (v0.5.1)
 
 ![opennms-plugin-proxmox: native OpenNMS plugin for Proxmox VE](docs/images/opennms-plugin-proxmox-social.png)
 
@@ -81,7 +81,7 @@ scripts/pve-create-token.sh
 scripts/pve-tag-vms.sh 101 102
 
 # OpenNMS Core
-cp opennms-proxmox-plugin-0.5.0.kar /opt/opennms/deploy/
+cp opennms-proxmox-plugin-0.5.1.kar /opt/opennms/deploy/
 echo "verifyTls = false" > /opt/opennms/etc/cm.third.opennms.proxmox.cfg   # self-signed Proxmox certificate
 ssh -p 8101 admin@localhost
 ```
