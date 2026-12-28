@@ -12,12 +12,31 @@ def nid():
     _id[0] += 1
     return _id[0]
 
-def perf(ref, node, attr, label, resource="responseTime[*]"):
+# Pollerd writes one RRD file per check, response/<ip>/pve_<check>.rrd, holding the response time (data source
+# pve_<check>) and every measurement of the check. OpenNMS exposes each file as ONE attribute named after the
+# file; the other data sources of the file are read with the "sub-attribute" (datasource of the Measurements API).
+FILE_OF = {
+    "nodes_online": "quorum", "nodes_total": "quorum",
+    "ha_errors": "ha", "ha_services": "ha",
+    "storage_max_pct": "storage",
+    "backups_ok": "backup", "backups_failed": "backup",
+    "replication_jobs": "replication", "replication_failed": "replication",
+    "ceph_health": "ceph",
+    "cpu_pct": "node", "mem_pct": "node", "uptime": "node",
+    "zfs_max_pct": "zfs",
+}
+
+def perf(ref, node, measure, label, resource="responseTime[*]"):
+    if measure.startswith("pve_"):
+        attr, sub = measure, ""
+    else:
+        attr, sub = "pve_" + FILE_OF[measure], measure
     return {"refId": ref, "datasource": PERF,
             "performanceType": {"label": "Attribute", "value": 1},
             "attribute": {"node": {"id": node, "label": node},
                           "resource": {"id": resource, "label": resource},
                           "attribute": {"name": attr, "label": attr},
+                          "subAttribute": sub,
                           "aggregation": {"label": "AVERAGE"},
                           "label": label}}
 

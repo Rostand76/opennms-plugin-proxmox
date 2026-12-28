@@ -59,6 +59,11 @@ ls /opt/opennms/share/rrd/response/<cluster IP>/pve_*
 
 They also show in the OpenNMS web UI: node page → *Resource Graphs* → *Response Time*.
 
+OpenNMS exposes each file as **one attribute named after the file** (`pve_quorum`). The measurements are the
+other data sources of that file: in a Grafana query, set *Attribute* to the file and *Sub-attribute* to the
+measurement (`pve_quorum` / `nodes_online`). With the Measurements API, it is the `datasource` of the source.
+An *Attribute* `nodes_online` alone returns nothing (HTTP 204).
+
 ## 2. Import the dashboard
 
 Grafana → *Dashboards* → *New* → *Import* → upload `grafana/proxmox-cluster.json`.

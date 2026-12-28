@@ -9,6 +9,8 @@
 ### Fixed
 - Grafana: the alarms panel is now a standard table fed by the OpenNMS Entities datasource. The
   plugin's alarm table panel failed with `Cannot read properties of undefined (reading 'alarmTableAlarms')`.
+- Grafana: the measurements are read as sub-attributes of their check file (`pve_quorum` / `nodes_online`).
+  As plain attributes they returned HTTP 204 and every panel but the API one showed "No data".
 
 ## 0.5.2 - 2026-12-28
 - Pollerd no longer deletes `Proxmox-*` services that are down. Horizon 37 maps the begin/end of a plugin's

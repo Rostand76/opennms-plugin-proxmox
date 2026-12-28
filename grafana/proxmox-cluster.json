@@ -177,9 +177,10 @@
               "label": "responseTime[*]"
             },
             "attribute": {
-              "name": "nodes_online",
-              "label": "nodes_online"
+              "name": "pve_quorum",
+              "label": "pve_quorum"
             },
+            "subAttribute": "nodes_online",
             "aggregation": {
               "label": "AVERAGE"
             },
@@ -276,9 +277,10 @@
               "label": "responseTime[*]"
             },
             "attribute": {
-              "name": "storage_max_pct",
-              "label": "storage_max_pct"
+              "name": "pve_storage",
+              "label": "pve_storage"
             },
+            "subAttribute": "storage_max_pct",
             "aggregation": {
               "label": "AVERAGE"
             },
@@ -384,9 +386,10 @@
               "label": "responseTime[*]"
             },
             "attribute": {
-              "name": "ha_errors",
-              "label": "ha_errors"
+              "name": "pve_ha",
+              "label": "pve_ha"
             },
+            "subAttribute": "ha_errors",
             "aggregation": {
               "label": "AVERAGE"
             },
@@ -487,9 +490,10 @@
               "label": "responseTime[*]"
             },
             "attribute": {
-              "name": "backups_failed",
-              "label": "backups_failed"
+              "name": "pve_backup",
+              "label": "pve_backup"
             },
+            "subAttribute": "backups_failed",
             "aggregation": {
               "label": "AVERAGE"
             },
@@ -590,9 +594,10 @@
               "label": "responseTime[*]"
             },
             "attribute": {
-              "name": "replication_failed",
-              "label": "replication_failed"
+              "name": "pve_replication",
+              "label": "pve_replication"
             },
+            "subAttribute": "replication_failed",
             "aggregation": {
               "label": "AVERAGE"
             },
@@ -693,9 +698,10 @@
               "label": "responseTime[*]"
             },
             "attribute": {
-              "name": "ceph_health",
-              "label": "ceph_health"
+              "name": "pve_ceph",
+              "label": "pve_ceph"
             },
+            "subAttribute": "ceph_health",
             "aggregation": {
               "label": "AVERAGE"
             },
@@ -818,9 +824,10 @@
               "label": "responseTime[*]"
             },
             "attribute": {
-              "name": "storage_max_pct",
-              "label": "storage_max_pct"
+              "name": "pve_storage",
+              "label": "pve_storage"
             },
+            "subAttribute": "storage_max_pct",
             "aggregation": {
               "label": "AVERAGE"
             },
@@ -934,6 +941,7 @@
               "name": "pve_api",
               "label": "pve_api"
             },
+            "subAttribute": "",
             "aggregation": {
               "label": "AVERAGE"
             },
@@ -1048,9 +1056,10 @@
               "label": "responseTime[*]"
             },
             "attribute": {
-              "name": "cpu_pct",
-              "label": "cpu_pct"
+              "name": "pve_node",
+              "label": "pve_node"
             },
+            "subAttribute": "cpu_pct",
             "aggregation": {
               "label": "AVERAGE"
             },
@@ -1077,9 +1086,10 @@
               "label": "responseTime[*]"
             },
             "attribute": {
-              "name": "mem_pct",
-              "label": "mem_pct"
+              "name": "pve_node",
+              "label": "pve_node"
             },
+            "subAttribute": "mem_pct",
             "aggregation": {
               "label": "AVERAGE"
             },
@@ -1172,9 +1182,10 @@
               "label": "responseTime[*]"
             },
             "attribute": {
-              "name": "zfs_max_pct",
-              "label": "zfs_max_pct"
+              "name": "pve_zfs",
+              "label": "pve_zfs"
             },
+            "subAttribute": "zfs_max_pct",
             "aggregation": {
               "label": "AVERAGE"
             },
@@ -1267,9 +1278,10 @@
               "label": "responseTime[*]"
             },
             "attribute": {
-              "name": "uptime",
-              "label": "uptime"
+              "name": "pve_node",
+              "label": "pve_node"
             },
+            "subAttribute": "uptime",
             "aggregation": {
               "label": "AVERAGE"
             },
