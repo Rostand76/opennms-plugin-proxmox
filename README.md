@@ -13,8 +13,10 @@ Java plugin for OpenNMS Horizon 37 (OpenNMS Integration API 2.0.1):
 - **OS and service discovery**: `operatingSystem` asset, `Linux`/`Windows` categories, services declared
   with Proxmox tags `svc-…`, added only if their port answers;
 - **`proxmox:inventory`** Karaf command: every VM/CT with the import decision and its reason;
-- **Grafana dashboard** ([grafana/proxmox-cluster.json](grafana/proxmox-cluster.json)): quorum, storage,
-  HA, backups, replication, Ceph, CPU/RAM and ZFS of each hypervisor, alarms and imported nodes;
+- **Grafana dashboard**, published on grafana.com as
+  [**26305**](https://grafana.com/grafana/dashboards/26305/) (import it by its ID) and in
+  [grafana/proxmox-cluster.json](grafana/proxmox-cluster.json): quorum, storage, HA, backups, replication,
+  Ceph, VM and container counts, CPU/RAM and ZFS of each hypervisor, alarms and imported nodes;
 - the Proxmox API token is stored in the OpenNMS Secure Credentials Vault (SCV).
 
 > Looking for a script instead of a plugin (cron/systemd, no Java)? See

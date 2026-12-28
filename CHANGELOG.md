@@ -26,6 +26,7 @@
   0.100 for the first, partial interval).
 - Grafana: the dashboard is in the "Export for sharing externally" format (`__inputs`): the import asks for
   the two OpenNMS datasources, and grafana.com accepts it.
+- Grafana: published on grafana.com as dashboard 26305 (Import → `26305`).
 
 ## 0.5.2 - 2026-12-28
 - Pollerd no longer deletes `Proxmox-*` services that are down. Horizon 37 maps the begin/end of a plugin's

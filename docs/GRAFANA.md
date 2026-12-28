@@ -68,7 +68,11 @@ An *Attribute* `nodes_online` alone returns nothing (HTTP 204).
 
 ## 2. Import the dashboard
 
-Grafana → *Dashboards* → *New* → *Import* → upload `grafana/proxmox-cluster.json`, then pick your
+The dashboard is published on grafana.com as
+[**26305**](https://grafana.com/grafana/dashboards/26305/): Grafana → *Dashboards* → *New* → *Import* →
+type `26305` → *Load*, then pick your *OpenNMS Performance* and *OpenNMS Entities* datasources.
+
+Or from the file: Grafana → *Dashboards* → *New* → *Import* → upload `grafana/proxmox-cluster.json`, then pick your
 *OpenNMS Performance* and *OpenNMS Entities* datasources when asked.
 Or with the API (`/api/dashboards/import` fills in the two datasources):
 
