@@ -68,19 +68,24 @@ An *Attribute* `nodes_online` alone returns nothing (HTTP 204).
 
 ## 2. Import the dashboard
 
-Grafana → *Dashboards* → *New* → *Import* → upload `grafana/proxmox-cluster.json`.
-Or with the API:
+Grafana → *Dashboards* → *New* → *Import* → upload `grafana/proxmox-cluster.json`, then pick your
+*OpenNMS Performance* and *OpenNMS Entities* datasources when asked.
+Or with the API (`/api/dashboards/import` fills in the two datasources):
 
 ```bash
-curl -s -u admin -H 'Content-Type: application/json' -X POST http://<grafana>:3000/api/dashboards/db \
-  -d "{\"overwrite\":true,\"dashboard\":$(cat grafana/proxmox-cluster.json)}"
+curl -s -u admin -H 'Content-Type: application/json' -X POST http://<grafana>:3000/api/dashboards/import \
+  -d "{\"overwrite\":true,\"dashboard\":$(cat grafana/proxmox-cluster.json),\"inputs\":[
+       {\"name\":\"DS_OPENNMS_PERFORMANCE\",\"type\":\"datasource\",\"pluginId\":\"opennms-performance-datasource\",\"value\":\"<name of your performance datasource>\"},
+       {\"name\":\"DS_OPENNMS_ENTITIES\",\"type\":\"datasource\",\"pluginId\":\"opennms-entity-datasource\",\"value\":\"<name of your entities datasource>\"}]}"
 ```
+
+The file is in the "Export for sharing externally" format, so it can also be published on grafana.com.
 
 ## 3. Variables
 
 | Variable | Default | Meaning |
 |---|---|---|
-| Performance datasource / Entities datasource | first one found | your OpenNMS datasources |
+| Performance datasource / Entities datasource | the ones picked at import | your OpenNMS datasources |
 | Requisition | `Proxmox-DLA` | the foreign source of the plugin's requisition: type yours |
 | Cluster | first `cluster-*` node | `nodeFilter((foreignSource == '$fs') & (foreignId like 'cluster-%'))` |
 | Hypervisor | all `host-*` nodes | same filter on `host-%`; one row per hypervisor |

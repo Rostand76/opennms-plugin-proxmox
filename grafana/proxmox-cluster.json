@@ -1,5 +1,30 @@
 {
+  "__inputs": [
+    {
+      "name": "DS_OPENNMS_PERFORMANCE",
+      "label": "OpenNMS Performance",
+      "description": "",
+      "type": "datasource",
+      "pluginId": "opennms-performance-datasource",
+      "pluginName": "OpenNMS Performance"
+    },
+    {
+      "name": "DS_OPENNMS_ENTITIES",
+      "label": "OpenNMS Entities",
+      "description": "",
+      "type": "datasource",
+      "pluginId": "opennms-entity-datasource",
+      "pluginName": "OpenNMS Entities"
+    }
+  ],
+  "__elements": {},
   "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "10.0.0"
+    },
     {
       "type": "app",
       "id": "opennms-opennms-app",
@@ -19,6 +44,8 @@
       "version": "9.0.0"
     }
   ],
+  "id": null,
+  "gnetId": null,
   "title": "Proxmox VE cluster (OpenNMS)",
   "uid": "opennms-proxmox-cluster",
   "description": "Health of a Proxmox VE cluster imported by opennms-plugin-proxmox: quorum, storage, HA, backups, replication, Ceph, VM and container counts, hypervisors, alarms and imported nodes.",
@@ -53,7 +80,11 @@
         "type": "datasource",
         "query": "opennms-performance-datasource",
         "hide": 0,
-        "current": {},
+        "current": {
+          "selected": false,
+          "text": "${DS_OPENNMS_PERFORMANCE}",
+          "value": "${DS_OPENNMS_PERFORMANCE}"
+        },
         "options": [],
         "refresh": 1,
         "regex": ""
@@ -64,7 +95,11 @@
         "type": "datasource",
         "query": "opennms-entity-datasource",
         "hide": 0,
-        "current": {},
+        "current": {
+          "selected": false,
+          "text": "${DS_OPENNMS_ENTITIES}",
+          "value": "${DS_OPENNMS_ENTITIES}"
+        },
         "options": [],
         "refresh": 1,
         "regex": ""

@@ -211,9 +211,19 @@ keep_columns(nodes_table, ["Label", "Foreign ID", "Primary IP Interface", "Categ
                            "Last Poll Time", "ID"])
 panels += [alarm_panel, nodes_table]
 
-def ds_var(name, label, plugin):
+# "Export for sharing externally" format (required by grafana.com): the import screen asks for one datasource of
+# each type (__inputs) and the datasource variables start on it; they can still be changed on the dashboard.
+INPUTS = [
+    {"name": "DS_OPENNMS_PERFORMANCE", "label": "OpenNMS Performance", "description": "", "type": "datasource",
+     "pluginId": "opennms-performance-datasource", "pluginName": "OpenNMS Performance"},
+    {"name": "DS_OPENNMS_ENTITIES", "label": "OpenNMS Entities", "description": "", "type": "datasource",
+     "pluginId": "opennms-entity-datasource", "pluginName": "OpenNMS Entities"},
+]
+
+def ds_var(name, label, plugin, ds_input):
+    ref = "${%s}" % ds_input
     return {"name": name, "label": label, "type": "datasource", "query": plugin, "hide": 0,
-            "current": {}, "options": [], "refresh": 1, "regex": ""}
+            "current": {"selected": False, "text": ref, "value": ref}, "options": [], "refresh": 1, "regex": ""}
 
 def node_var(name, label, fid_like, multi):
     q = "nodeFilter((foreignSource == '$fs') & (foreignId like '%s'))" % fid_like
@@ -222,11 +232,16 @@ def node_var(name, label, fid_like, multi):
             "current": {}, "options": [], "regex": "", "sort": 1}
 
 dashboard = {
+    "__inputs": INPUTS,
+    "__elements": {},
     "__requires": [
+        {"type": "grafana", "id": "grafana", "name": "Grafana", "version": "10.0.0"},
         {"type": "app", "id": "opennms-opennms-app", "name": "OpenNMS Plugin for Grafana", "version": "9.0.0"},
         {"type": "datasource", "id": "opennms-performance-datasource", "name": "OpenNMS Performance", "version": "9.0.0"},
         {"type": "datasource", "id": "opennms-entity-datasource", "name": "OpenNMS Entities", "version": "9.0.0"},
     ],
+    "id": None,
+    "gnetId": None,
     "title": "Proxmox VE cluster (OpenNMS)",
     "uid": "opennms-proxmox-cluster",
     "description": "Health of a Proxmox VE cluster imported by opennms-plugin-proxmox: quorum, storage, HA, backups, "
@@ -237,8 +252,8 @@ dashboard = {
     "links": [{"title": "opennms-plugin-proxmox", "type": "link", "icon": "external link", "targetBlank": True,
                "url": "https://github.com/Rostand76/opennms-plugin-proxmox"}],
     "templating": {"list": [
-        ds_var("ds_perf", "Performance datasource", "opennms-performance-datasource"),
-        ds_var("ds_entity", "Entities datasource", "opennms-entity-datasource"),
+        ds_var("ds_perf", "Performance datasource", "opennms-performance-datasource", "DS_OPENNMS_PERFORMANCE"),
+        ds_var("ds_entity", "Entities datasource", "opennms-entity-datasource", "DS_OPENNMS_ENTITIES"),
         {"name": "fs", "label": "Requisition", "type": "textbox", "query": "Proxmox-DLA", "hide": 0,
          "current": {"text": "Proxmox-DLA", "value": "Proxmox-DLA"},
          "options": [{"selected": True, "text": "Proxmox-DLA", "value": "Proxmox-DLA"}]},
