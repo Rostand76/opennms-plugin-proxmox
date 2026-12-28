@@ -24,6 +24,16 @@ import org.opennms.integration.api.v1.config.poller.Service;
  */
 public class ProxmoxPollerConfiguration implements PollerConfigurationExtension {
 
+    /**
+     * One downtime period from the first failure on, polled at the normal interval, and NO deletion.
+     *
+     * Horizon 37 maps the begin/end of a plugin's downtimes with Duration.getSeconds() while Pollerd reads them
+     * as milliseconds (PollerConfExtensionManager.map): "delete after 5 days" became "delete after 7 min 12 s",
+     * and Pollerd deleted every Proxmox-* service down for a few minutes. A single period starting at 0 reads
+     * the same in both units, and the services belong to the requisition: an import decides which ones exist.
+     */
+    static final List<Downtime> DOWNTIMES = Collections.singletonList(downtime(0, null, 300_000L, null));
+
     /** Default response-time repository of Horizon 35+ (installed in /opt/opennms). */
     public static final String DEFAULT_RRD_REPOSITORY = "/opt/opennms/share/rrd/response";
 
@@ -86,11 +96,7 @@ public class ProxmoxPollerConfiguration implements PollerConfigurationExtension 
             @Override public List<Service> getServices() { return services; }
             @Override public List<String> getOutageCalendars() { return Collections.emptyList(); }
             @Override public List<Downtime> getDowntimes() {
-                return Arrays.asList(
-                        downtime(0, 300_000L, 30_000L, null),
-                        downtime(300_000L, 43_200_000L, 300_000L, null),
-                        downtime(43_200_000L, 432_000_000L, 600_000L, null),
-                        downtime(432_000_000L, null, null, Downtime.DeletingMode.MANAGED));
+                return DOWNTIMES;
             }
         });
     }

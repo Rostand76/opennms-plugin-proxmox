@@ -1,4 +1,4 @@
-# User guide — OpenNMS Proxmox VE plugin (v0.5.1)
+# User guide — OpenNMS Proxmox VE plugin (v0.5.2)
 
 This guide installs the `opennms-proxmox` plugin on OpenNMS Horizon 37 and puts it into production,
 step by step. It is based on the first real deployments (Proxmox VE 8.4, two-node cluster).
@@ -88,7 +88,7 @@ curl -sk -H 'Authorization: PVEAPIToken=opennms@pve!import=<SECRET>' \
   ```
 - **Local build** (JDK 17+, Maven 3.9): `mvn -B verify`.
 
-The file to use is **`opennms-proxmox-plugin-0.5.1.kar`**.
+The file to use is **`opennms-proxmox-plugin-0.5.2.kar`**.
 
 ---
 
@@ -97,7 +97,7 @@ The file to use is **`opennms-proxmox-plugin-0.5.1.kar`**.
 On the **Core**:
 
 ```bash
-cp opennms-proxmox-plugin-0.5.1.kar /opt/opennms/deploy/
+cp opennms-proxmox-plugin-0.5.2.kar /opt/opennms/deploy/
 echo "opennms-plugins-proxmox" > /opt/opennms/etc/featuresBoot.d/proxmox.boot
 ssh -p 8101 admin@localhost
 ```
@@ -110,7 +110,7 @@ feature:list | grep proxmox
 help proxmox:inventory
 ```
 
-The log must contain "Blueprint bundle cm.third.opennms.proxmox/0.5.1 has been started"
+The log must contain "Blueprint bundle cm.third.opennms.proxmox/0.5.2 has been started"
 (`log:display | grep -i proxmox`).
 
 On a **Minion** (remote site): same thing with `/opt/minion/deploy/`,
@@ -291,12 +291,19 @@ kar:uninstall <name of the old kar shown by kar:list>
 cp opennms-proxmox-plugin-<new version>.kar /opt/opennms/deploy/
 ```
 
-```
-feature:install opennms-plugins-proxmox
+```bash
+rm -f /opt/opennms/deploy/opennms-proxmox-plugin-<old version>.kar
 ```
 
-The vault, the `.cfg` file, the requisition and the nodes are kept. After an upgrade to 0.2, run one
-import so the nodes get the new metadata (`pve-api-hosts`, `pve-agent`…) used by the monitors.
+```
+feature:install opennms-plugins-proxmox
+bundle:list | grep -i proxmox
+opennms:show-import -i proxmox <the parameters of your requisition>
+```
+
+The vault, the `.cfg` file, the requisition and the nodes are kept. **Always finish with an import**: it
+brings the nodes up to date with the new version (interfaces, metadata, services). With 0.5.1 and earlier,
+it also restores the `Proxmox-*` services that Horizon deleted while they were down (see TROUBLESHOOTING).
 
 ## 11. Uninstall
 

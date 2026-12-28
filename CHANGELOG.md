@@ -5,6 +5,13 @@
   [opennms-proxmox](https://github.com/Rostand76/opennms-proxmox).
 - Release tags are now `vX.Y.Z` (were `plugin-vX.Y.Z`).
 
+## 0.5.2 - 2026-12-28
+- Pollerd no longer deletes `Proxmox-*` services that are down. Horizon 37 maps the begin/end of a plugin's
+  downtime periods with `Duration.getSeconds()` while Pollerd reads milliseconds, so "delete after 5 days"
+  became "delete after 7 min 12 s". The package now has one period from the first failure, at the normal
+  interval, with no deletion: the requisition alone decides which services exist.
+- Docs: an upgrade always ends with an import.
+
 ## 0.5.1 - 2026-12-28
 - `Proxmox-Storage` skips the storages of offline nodes (`pv01/local unknown`): that node is already reported by
   `Proxmox-Quorum` and `Proxmox-Node`. A shared storage is judged through the online nodes.

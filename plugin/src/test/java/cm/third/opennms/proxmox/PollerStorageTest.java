@@ -58,4 +58,16 @@ public class PollerStorageTest {
         }
         assertTrue("no measurement found", n >= 10);
     }
+
+    /** Horizon 37 reads plugin downtimes in the wrong unit: no period may depend on it, and nothing is deleted. */
+    @Test
+    public void downtimeNeverDeletesServices() {
+        java.util.List<org.opennms.integration.api.v1.config.poller.Downtime> d =
+                new ProxmoxPollerConfiguration(300_000, false, 85, 85, 24).getPackages().get(0).getDowntimes();
+        assertEquals(1, d.size());
+        assertEquals(java.time.Duration.ZERO, d.get(0).getBegin());
+        assertFalse(d.get(0).getEnd().isPresent());
+        assertFalse(d.get(0).getDelete().isPresent());
+        assertEquals(Long.valueOf(300_000L), d.get(0).getInterval().get());
+    }
 }

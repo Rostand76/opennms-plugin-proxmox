@@ -59,6 +59,7 @@ proxmox:inventory "host=<PVE_HOST>&scv-alias=<ALIAS>&verify-tls=false"
 | `Proxmox-Storage` Down: `pv01/local unknown` while pv01 is off (0.5.0 and earlier) | The local storages of an offline node have no status | Upgrade to 0.5.1: they are skipped |
 | `Proxmox-Quorum` Down: `quorate but node(s) offline` | A hypervisor is off; the cluster keeps quorum | Expected; `offline-node-down=false` in the requisition URL to go Down only on a real loss of quorum |
 | `opennms:poll -P proxmox …`: `Package proxmox doesn't exist` | That command only knows the packages of `poller-configuration.xml` | Read the reason of the outage in the database (USER-GUIDE §8) |
+| `Proxmox-*` services disappear a few minutes after going down (0.5.1 and earlier); events `deleteService` from `OpenNMS.Poller.DefaultPollContext` | Horizon 37 reads the begin/end of a plugin's downtimes in seconds instead of milliseconds: "delete after 5 days" became "after 7 min 12 s" | Upgrade to 0.5.2 (no deletion any more), then run an import to restore the services |
 | An interface of the cluster node is down | The hypervisor with that address is down or unreachable | Expected: the cluster checks keep running on the other interfaces |
 | `No reachable Proxmox node (…)` | Every known node is unreachable, or the corosync network is not routed to OpenNMS | Check the network; list the management IPs of the nodes in `host` |
 | No failover on HTTP 401/403 or TLS errors | Intended: the node answered, the others would give the same answer | Fix the token, the rights or `verify-tls` |

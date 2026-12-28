@@ -1,4 +1,4 @@
-# OpenNMS Proxmox VE plugin — reference (v0.5.1)
+# OpenNMS Proxmox VE plugin — reference (v0.5.2)
 
 > Step-by-step guide: [USER-GUIDE.md](USER-GUIDE.md) · Troubleshooting: [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
 
@@ -47,7 +47,7 @@ ls assembly/kar/target/opennms-proxmox-plugin-*.kar
 On the **Core** (and on every **Minion** that will import or poll a remote cluster):
 
 ```bash
-cp opennms-proxmox-plugin-0.5.1.kar /opt/opennms/deploy/        # Minion: /opt/minion/deploy/
+cp opennms-proxmox-plugin-0.5.2.kar /opt/opennms/deploy/        # Minion: /opt/minion/deploy/
 ssh -p 8101 admin@localhost                                    # Minion: port 8201
 ```
 ```
@@ -210,7 +210,8 @@ deployed requisition.
 ## 7. Health monitors
 
 The plugin ships its own poller package (`proxmox`); no change to `poller-configuration.xml`
-is needed. At each import the plugin asks the API which features the cluster really uses and adds
+is needed. A service that is down keeps being polled at the normal interval and is **never deleted** by
+Pollerd: the requisition decides which services exist (an import adds or removes them). At each import the plugin asks the API which features the cluster really uses and adds
 **only those services**:
 
 | Service | Added when | API check |
