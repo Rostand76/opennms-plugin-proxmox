@@ -5,6 +5,14 @@
   [opennms-proxmox](https://github.com/Rostand76/opennms-proxmox).
 - Release tags are now `vX.Y.Z` (were `plugin-vX.Y.Z`).
 
+## 0.5.0 - 2026-12-28
+The cluster node no longer goes down with one hypervisor.
+- `cluster-<name>` gets one interface per hypervisor, each with the cluster checks. Before, it had only the
+  first host's address: when that hypervisor stopped, ICMP went down and Pollerd declared every cluster check
+  lost, reporting the whole cluster down while the other nodes kept quorum.
+- Hypervisors named in `host` come first; addresses that are not hypervisors of the cluster get no interface.
+- Grafana dashboard: the cluster panels keep the highest value across the hypervisors.
+
 ## 0.4.0 - 2026-12-27
 Grafana dashboard.
 - The poller package stores the response time and the measurements of every check (`rrdRepository` setting, default `/opt/opennms/share/rrd/response`): `<ip>/pve_<check>.rrd`. Before, they were computed but not stored.

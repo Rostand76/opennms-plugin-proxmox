@@ -145,7 +145,7 @@
       "id": 2,
       "type": "stat",
       "title": "Nodes online",
-      "description": "Hypervisors online / in the cluster (Proxmox-Quorum).",
+      "description": "Hypervisors online in the cluster (Proxmox-Quorum).",
       "datasource": {
         "type": "opennms-performance-datasource",
         "uid": "${ds_perf}"
@@ -185,35 +185,6 @@
             },
             "label": "online"
           }
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "opennms-performance-datasource",
-            "uid": "${ds_perf}"
-          },
-          "performanceType": {
-            "label": "Attribute",
-            "value": 1
-          },
-          "attribute": {
-            "node": {
-              "id": "$cluster",
-              "label": "$cluster"
-            },
-            "resource": {
-              "id": "responseTime[*]",
-              "label": "responseTime[*]"
-            },
-            "attribute": {
-              "name": "nodes_total",
-              "label": "nodes_total"
-            },
-            "aggregation": {
-              "label": "AVERAGE"
-            },
-            "label": "total"
-          }
         }
       ],
       "fieldConfig": {
@@ -235,6 +206,25 @@
         },
         "overrides": []
       },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "max"
+            },
+            "replaceFields": true,
+            "alias": "Nodes online"
+          }
+        }
+      ],
       "options": {
         "reduceOptions": {
           "calcs": [
@@ -324,6 +314,25 @@
         },
         "overrides": []
       },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "max"
+            },
+            "replaceFields": true,
+            "alias": "Busiest storage"
+          }
+        }
+      ],
       "options": {
         "reduceOptions": {
           "calcs": [
@@ -408,6 +417,25 @@
         },
         "overrides": []
       },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "max"
+            },
+            "replaceFields": true,
+            "alias": "HA resources in error"
+          }
+        }
+      ],
       "options": {
         "reduceOptions": {
           "calcs": [
@@ -492,6 +520,25 @@
         },
         "overrides": []
       },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "max"
+            },
+            "replaceFields": true,
+            "alias": "Failed backups"
+          }
+        }
+      ],
       "options": {
         "reduceOptions": {
           "calcs": [
@@ -576,6 +623,25 @@
         },
         "overrides": []
       },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "max"
+            },
+            "replaceFields": true,
+            "alias": "Replication failures"
+          }
+        }
+      ],
       "options": {
         "reduceOptions": {
           "calcs": [
@@ -682,6 +748,25 @@
         },
         "overrides": []
       },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "max"
+            },
+            "replaceFields": true,
+            "alias": "Ceph"
+          }
+        }
+      ],
       "options": {
         "reduceOptions": {
           "calcs": [
@@ -779,6 +864,25 @@
         },
         "overrides": []
       },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "max"
+            },
+            "replaceFields": true,
+            "alias": "busiest storage"
+          }
+        }
+      ],
       "options": {
         "legend": {
           "displayMode": "list",
@@ -795,7 +899,7 @@
       "id": 9,
       "type": "timeseries",
       "title": "Proxmox API response time",
-      "description": "Response time of the cluster API, measured by Proxmox-API.",
+      "description": "Response time of the cluster API, measured by Proxmox-API through each hypervisor; slowest shown.",
       "datasource": {
         "type": "opennms-performance-datasource",
         "uid": "${ds_perf}"
@@ -833,7 +937,7 @@
             "aggregation": {
               "label": "AVERAGE"
             },
-            "label": "API"
+            "label": "API (slowest entry point)"
           }
         }
       ],
@@ -863,6 +967,25 @@
         },
         "overrides": []
       },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "max"
+            },
+            "replaceFields": true,
+            "alias": "API (slowest entry point)"
+          }
+        }
+      ],
       "options": {
         "legend": {
           "displayMode": "list",
@@ -1000,6 +1123,7 @@
         },
         "overrides": []
       },
+      "transformations": [],
       "options": {
         "legend": {
           "displayMode": "list",
@@ -1094,6 +1218,7 @@
         },
         "overrides": []
       },
+      "transformations": [],
       "options": {
         "legend": {
           "displayMode": "list",
@@ -1171,6 +1296,7 @@
         },
         "overrides": []
       },
+      "transformations": [],
       "options": {
         "reduceOptions": {
           "calcs": [

@@ -1,4 +1,4 @@
-# OpenNMS Proxmox VE plugin — reference (v0.4.0)
+# OpenNMS Proxmox VE plugin — reference (v0.5.0)
 
 > Step-by-step guide: [USER-GUIDE.md](USER-GUIDE.md) · Troubleshooting: [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
 
@@ -47,7 +47,7 @@ ls assembly/kar/target/opennms-proxmox-plugin-*.kar
 On the **Core** (and on every **Minion** that will import or poll a remote cluster):
 
 ```bash
-cp opennms-proxmox-plugin-0.4.0.kar /opt/opennms/deploy/        # Minion: /opt/minion/deploy/
+cp opennms-proxmox-plugin-0.5.0.kar /opt/opennms/deploy/        # Minion: /opt/minion/deploy/
 ssh -p 8101 admin@localhost                                    # Minion: port 8201
 ```
 ```
@@ -127,7 +127,7 @@ Reload: `send-event.pl -p 'daemonName Provisiond' uei.opennms.org/internal/reloa
 | `only-running` | `true` | skip stopped guests |
 | `include-lxc` | `true` | import LXC containers |
 | `include-hosts` | `true` | import hypervisor nodes |
-| `cluster-node` | `true` | add a `cluster-<name>` node carrying the cluster-wide services |
+| `cluster-node` | `true` | add a `cluster-<name>` node carrying the cluster-wide services, with one interface per hypervisor (see below) |
 | `monitor-services` | `true` | add the Proxmox-* services to cluster/host interfaces (only those whose feature exists, see §7) |
 | `ceph` | `auto` | `auto`: add `Proxmox-Ceph` only when Ceph answers; `true` / `false` to force |
 | `networks` | all | comma-separated CIDRs allowed for the primary IP |
@@ -143,6 +143,17 @@ Reload: `send-event.pl -p 'daemonName Provisiond' uei.opennms.org/internal/reloa
 | `label-suffix` | — | suffix for node labels (avoid collisions between clusters) |
 | `max-removal-pct` | `50` | abort the import if the node count drops by more than X % |
 | `allow-empty`, `force` | `false` | override the safeguards for one import |
+
+### The cluster node
+
+`cluster-<name>` (labelled with the cluster's name, e.g. `THIRD`) carries the checks that belong to the whole
+cluster: API, quorum, HA, storage, backups, replication, Ceph. It has **one interface per hypervisor**, each
+with the same checks. When a hypervisor goes down, OpenNMS loses that interface only (Pollerd stops polling
+an interface whose ICMP is down): the cluster node stays up and its checks keep running through the other
+hypervisors. The hypervisors named in `host` come first; the first one is the primary interface.
+
+A cluster-wide problem (HA resource in error, full storage) is therefore reported on each interface: one
+outage per hypervisor, on the same node.
 
 ### Node discovery and failover
 

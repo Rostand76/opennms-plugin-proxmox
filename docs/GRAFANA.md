@@ -9,6 +9,10 @@ the data OpenNMS already holds: no exporter, no extra database.
 | Hypervisor (one row per hypervisor) | CPU and memory, busiest ZFS pool, uptime | `Proxmox-Node` and `Proxmox-ZFS` on each `host-<node>` |
 | Alarms and inventory | alarm table, imported nodes (VMs, containers, hypervisors) | OpenNMS alarms and nodes of the requisition |
 
+The cluster node has one interface per hypervisor (0.5.0+), so each cluster measurement exists once per
+hypervisor; the cluster panels show the highest value at each moment, and a hypervisor that is down is
+ignored.
+
 A panel stays empty when the cluster does not use the feature (no HA resource, no Ceph, no ZFS pool):
 since 0.3.0 the plugin does not add those services, so nothing is measured.
 

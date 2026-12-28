@@ -55,6 +55,8 @@ proxmox:inventory "host=<PVE_HOST>&scv-alias=<ALIAS>&verify-tls=false"
 |---|---|---|
 | `Proxmox: <host> unreachable, failing over to <ip>` in the log | The node in `host` does not answer | Expected during maintenance; otherwise check the node |
 | `configured node(s) … unreachable: synced through <ip>` | Same, seen at the end of an import | Same |
+| The cluster node is reported down when one hypervisor stops (0.4.x and earlier) | Its only interface was that hypervisor's address: ICMP down took all its checks with it | Upgrade to 0.5.0 and run an import: the cluster node gets one interface per hypervisor |
+| An interface of the cluster node is down | The hypervisor with that address is down or unreachable | Expected: the cluster checks keep running on the other interfaces |
 | `No reachable Proxmox node (…)` | Every known node is unreachable, or the corosync network is not routed to OpenNMS | Check the network; list the management IPs of the nodes in `host` |
 | No failover on HTTP 401/403 or TLS errors | Intended: the node answered, the others would give the same answer | Fix the token, the rights or `verify-tls` |
 | A monitor does not fail over after the upgrade to 0.2 | The node lacks the `requisition:pve-api-hosts` metadata | Run one import |

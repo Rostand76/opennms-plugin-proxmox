@@ -282,4 +282,43 @@ public class DiscoveryTest {
             assertFalse(ProxmoxInventory.tcpOpen("127.0.0.1", closed, 1000));
         }
     }
+
+    @Test
+    public void clusterNodeHasOneInterfacePerHypervisor() throws Exception {
+        Requisition r = new ProxmoxInventory(cluster(), params(), null).build();
+        RequisitionNode c = node(r, "cluster-C1");
+        assertEquals(2, c.getInterfaces().size());
+        assertEquals("10.0.0.11", c.getInterfaces().get(0).getIpAddress().getHostAddress());
+        assertEquals("pve-api-pve1", c.getInterfaces().get(0).getDescription());
+        assertEquals("10.0.0.12", c.getInterfaces().get(1).getIpAddress().getHostAddress()); // pve2, offline: kept
+        // the same cluster checks on every interface: losing one hypervisor loses one interface, not the node
+        List<String> first = c.getInterfaces().get(0).getMonitoredServices().stream().map(x -> x.getName())
+                .collect(Collectors.toList());
+        List<String> second = c.getInterfaces().get(1).getMonitoredServices().stream().map(x -> x.getName())
+                .collect(Collectors.toList());
+        assertTrue(first.contains("Proxmox-API") && first.contains("Proxmox-Quorum"));
+        assertEquals(first, second);
+        assertEquals(org.opennms.integration.api.v1.config.requisition.SnmpPrimaryType.PRIMARY,
+                c.getInterfaces().get(0).getSnmpPrimary());
+        assertEquals(org.opennms.integration.api.v1.config.requisition.SnmpPrimaryType.NOT_ELIGIBLE,
+                c.getInterfaces().get(1).getSnmpPrimary());
+    }
+
+    @Test
+    public void clusterInterfacesOrder() {
+        List<Map<String, Object>> nodes = List.of(
+                Map.of("name", "pv01", "ip", "192.168.122.65"),
+                Map.of("name", "pv02", "ip", "192.168.122.66"),
+                Map.of("name", "pv03", "ip", "192.168.122.67"));
+        // configured hosts first (in their order), then the other hypervisors; an address that is not a
+        // hypervisor of the cluster gets no interface
+        List<String[]> ifs = ProxmoxInventory.clusterInterfaces(List.of("192.168.122.66", "10.9.9.9"), nodes);
+        assertEquals(List.of("192.168.122.66", "192.168.122.65", "192.168.122.67"),
+                ifs.stream().map(i -> i[1]).collect(Collectors.toList()));
+        assertEquals("pve-api-pv02", ifs.get(0)[0]);
+        // no usable hypervisor address: the configured host alone
+        List<String[]> fallback = ProxmoxInventory.clusterInterfaces(List.of("10.9.9.9"), List.of(Map.of("name", "x")));
+        assertEquals(1, fallback.size());
+        assertEquals("10.9.9.9", fallback.get(0)[1]);
+    }
 }

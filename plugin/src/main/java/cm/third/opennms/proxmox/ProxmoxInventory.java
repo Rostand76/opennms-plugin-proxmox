@@ -212,16 +212,20 @@ public class ProxmoxInventory {
         }
         String apiHostsMeta = String.join(",", apiHosts);
 
-        // --- cluster node: carries the cluster-wide health services
+        // --- cluster node: carries the cluster-wide health services.
+        // One interface per hypervisor, each with the cluster checks: when a hypervisor goes down,
+        // only its interface is lost (Pollerd stops polling an interface whose ICMP is down); the cluster
+        // node stays up and its checks keep running through the other hypervisors.
         if (clusterNode && !standalone) {
-            List<String> configured = ProxmoxSettings.splitHosts(p.get(ProxmoxSettings.HOST));
-            InetAddress apiIp = configured.isEmpty() ? null : resolve(configured.get(0));
-            if (apiIp == null && !pveNodes.isEmpty()) {
-                apiIp = resolve(Json.str(pveNodes.get(0), "ip"));
-            }
-            if (apiIp != null) {
+            List<String[]> ifs = clusterInterfaces(ProxmoxSettings.splitHosts(p.get(ProxmoxSettings.HOST)), pveNodes);
+            if (!ifs.isEmpty()) {
                 ImmutableRequisitionNode.Builder n = node("cluster-" + clusterName, clusterName + labelSuffix);
-                n.addInterface(iface(apiIp, "pve-api", true, clusterServices("cluster-" + clusterName, false)));
+                List<String> services = clusterServices("cluster-" + clusterName, false);
+                boolean first = true;
+                for (String[] i : ifs) {
+                    n.addInterface(iface(resolve(i[1]), i[0], first, services));
+                    first = false;
+                }
                 addCategories(n, "Proxmox-Cluster");
                 n.addAsset("description", "Proxmox VE cluster " + clusterName);
                 n.addAsset("vendor", "Proxmox");
@@ -682,6 +686,38 @@ public class ProxmoxInventory {
             n.addMetaData(ImmutableRequisitionMetaData.newBuilder()
                     .setContext(META_CONTEXT).setKey(key).setValue(value).build());
         }
+    }
+
+    /**
+     * Interfaces of the cluster node: {description, ip}, one per hypervisor. Hypervisors named in "host" come
+     * first, in that order (the first one is the primary interface); the others follow in /cluster/status order.
+     * Without any usable hypervisor address, the first configured host is used alone.
+     */
+    static List<String[]> clusterInterfaces(List<String> configured, List<Map<String, Object>> pveNodes) {
+        Map<String, String> byIp = new LinkedHashMap<>();
+        for (Map<String, Object> e : pveNodes) {
+            String ip = Json.str(e, "ip");
+            if (ip != null && !ip.isEmpty() && resolve(ip) != null) {
+                byIp.putIfAbsent(resolve(ip).getHostAddress(), "pve-api-" + Json.str(e, "name"));
+            }
+        }
+        List<String[]> out = new ArrayList<>();
+        Set<String> done = new LinkedHashSet<>();
+        for (String h : configured) {
+            InetAddress a = resolve(h);
+            if (a != null && byIp.containsKey(a.getHostAddress()) && done.add(a.getHostAddress())) {
+                out.add(new String[]{byIp.get(a.getHostAddress()), a.getHostAddress()});
+            }
+        }
+        for (Map.Entry<String, String> e : byIp.entrySet()) {
+            if (done.add(e.getKey())) {
+                out.add(new String[]{e.getValue(), e.getKey()});
+            }
+        }
+        if (out.isEmpty() && !configured.isEmpty() && resolve(configured.get(0)) != null) {
+            out.add(new String[]{"pve-api", resolve(configured.get(0)).getHostAddress()});
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------ which services really exist
