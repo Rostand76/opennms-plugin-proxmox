@@ -16,6 +16,8 @@ def nid():
 # pve_<check>) and every measurement of the check. OpenNMS exposes each file as ONE attribute named after the
 # file; the other data sources of the file are read with the "sub-attribute" (datasource of the Measurements API).
 FILE_OF = {
+    "vms_total": "guests", "vms_running": "guests", "vms_down": "guests",
+    "lxc_total": "guests", "lxc_running": "guests", "lxc_down": "guests",
     "nodes_online": "quorum", "nodes_total": "quorum",
     "ha_errors": "ha", "ha_services": "ha",
     "storage_max_pct": "storage",
@@ -149,27 +151,50 @@ panels += [
            desc="Response time of the cluster API, measured by Proxmox-API through each hypervisor; slowest shown."),
 ]
 
-panels.append(row("Hypervisor $host", 13, repeat="host"))
+panels.append(row("Virtual machines and containers", 13))
+count = thresholds()
+count["steps"][0]["color"] = "blue"
+running = thresholds()
+down = thresholds(("orange", 1))
+GUESTS = "Proxmox-Guests: every VM / container of the cluster, templates excluded, tagged or not."
+panels += [
+    stat("VMs", [perf("A", C, "vms_total", "VMs")], P(0, 14, 4, 4), th=count, cluster=True, desc=GUESTS),
+    stat("VMs running", [perf("A", C, "vms_running", "running")], P(4, 14, 4, 4), th=running, cluster=True,
+         desc=GUESTS),
+    stat("VMs down", [perf("A", C, "vms_down", "down")], P(8, 14, 4, 4), th=down, cluster=True,
+         desc="VMs not running: stopped, paused, or on an offline hypervisor."),
+    stat("Containers", [perf("A", C, "lxc_total", "containers")], P(12, 14, 4, 4), th=count, cluster=True,
+         desc=GUESTS),
+    stat("Containers running", [perf("A", C, "lxc_running", "running")], P(16, 14, 4, 4), th=running,
+         cluster=True, desc=GUESTS),
+    stat("Containers down", [perf("A", C, "lxc_down", "down")], P(20, 14, 4, 4), th=down, cluster=True,
+         desc="Containers not running: stopped, or on an offline hypervisor."),
+    series("VMs running over time", [perf("A", C, "vms_running", "VMs running")], P(0, 18, 12, 7), cluster=True),
+    series("Containers running over time", [perf("A", C, "lxc_running", "containers running")], P(12, 18, 12, 7),
+           cluster=True),
+]
+
+panels.append(row("Hypervisor $host", 25, repeat="host"))
 panels += [
     fixed_colors(series("CPU and memory", [perf("A", H, "cpu_pct", "CPU"), perf("B", H, "mem_pct", "memory")],
-                        P(0, 14, 12, 8), unit="percent", th=pct, maxv=100, desc="Proxmox-Node, every poll interval."),
+                        P(0, 26, 12, 8), unit="percent", th=pct, maxv=100, desc="Proxmox-Node, every poll interval."),
                  {"CPU": "blue", "memory": "purple"}),
-    series("Busiest ZFS pool", [perf("A", H, "zfs_max_pct", "ZFS")], P(12, 14, 6, 8), unit="percent", th=pct, maxv=100,
+    series("Busiest ZFS pool", [perf("A", H, "zfs_max_pct", "ZFS")], P(12, 26, 6, 8), unit="percent", th=pct, maxv=100,
            novalue="no ZFS pool", desc="\"no ZFS pool\" when the hypervisor has none (no Proxmox-ZFS service)."),
-    stat("Uptime", [perf("A", H, "uptime", "uptime")], P(18, 14, 6, 8), unit="s",
+    stat("Uptime", [perf("A", H, "uptime", "uptime")], P(18, 26, 6, 8), unit="s",
          th=thresholds(), desc="Since the last boot of the hypervisor."),
 ]
 
-panels.append(row("Alarms and inventory", 22))
+panels.append(row("Alarms and inventory", 34))
 # A plain Grafana table: the plugin's own alarm table panel needs options that differ between
 # plugin versions and fails with "reading 'alarmTableAlarms'" when they are missing.
 alarm_panel = {"id": nid(), "type": "table", "title": "Alarms of the Proxmox requisition",
-               "datasource": ENT, "gridPos": P(0, 23, 24, 9), "targets": [entity("Alarms", "node.foreignSource")],
+               "datasource": ENT, "gridPos": P(0, 35, 24, 9), "targets": [entity("Alarms", "node.foreignSource")],
                "fieldConfig": {"defaults": {}, "overrides": []},
                "options": {"showHeader": True, "cellHeight": "sm", "footer": {"show": False}},
                "description": "Current alarms of the nodes of the requisition. Empty when everything is fine."}
 nodes_table = {"id": nid(), "type": "table", "title": "Imported nodes (VMs, containers, hypervisors)",
-               "datasource": ENT, "gridPos": P(0, 32, 24, 10), "targets": [entity("Nodes", "foreignSource")],
+               "datasource": ENT, "gridPos": P(0, 44, 24, 10), "targets": [entity("Nodes", "foreignSource")],
                "fieldConfig": {"defaults": {}, "overrides": []},
                "options": {"showHeader": True, "cellHeight": "sm", "footer": {"show": False}},
                "description": "Categories show Proxmox-VM / Proxmox-LXC / Proxmox-Host and Linux / Windows."}
@@ -205,7 +230,7 @@ dashboard = {
     "title": "Proxmox VE cluster (OpenNMS)",
     "uid": "opennms-proxmox-cluster",
     "description": "Health of a Proxmox VE cluster imported by opennms-plugin-proxmox: quorum, storage, HA, backups, "
-                   "replication, Ceph, hypervisors, alarms and imported nodes.",
+                   "replication, Ceph, VM and container counts, hypervisors, alarms and imported nodes.",
     "tags": ["proxmox", "opennms", "virtualization"],
     "editable": True, "graphTooltip": 1, "schemaVersion": 39, "version": 1, "refresh": "5m",
     "time": {"from": "now-24h", "to": "now"},

@@ -59,6 +59,7 @@ public class ProxmoxHealth {
     public Result run(String check) throws ProxmoxException {
         switch (check == null ? "" : check.toLowerCase(Locale.ROOT)) {
             case "api": return api();
+            case "guests": return guests();
             case "quorum": return quorum();
             case "ha": return ha();
             case "storage": return storage();
@@ -75,6 +76,35 @@ public class ProxmoxHealth {
     Result api() throws ProxmoxException {
         Map<String, Object> v = Json.map(api.get("/version"));
         return Result.up("Proxmox VE " + Json.str(v, "version"));
+    }
+
+    /**
+     * Virtual machines and LXC containers of the whole cluster (templates excluded), tagged or not.
+     * Informational: always Up, a stopped guest is often stopped on purpose. "down" is every guest that is not
+     * running (stopped, paused, or unknown because its node is offline).
+     */
+    Result guests() throws ProxmoxException {
+        int vms = 0, vmsUp = 0, lxc = 0, lxcUp = 0;
+        for (Map<String, Object> g : Json.list(api.get("/cluster/resources?type=vm"))) {
+            if (Json.truthy(g, "template")) {
+                continue;
+            }
+            boolean running = "running".equals(Json.str(g, "status"));
+            if ("lxc".equals(Json.str(g, "type"))) {
+                lxc++;
+                if (running) {
+                    lxcUp++;
+                }
+            } else {
+                vms++;
+                if (running) {
+                    vmsUp++;
+                }
+            }
+        }
+        return Result.up(vms + " VM(s), " + vmsUp + " running; " + lxc + " container(s), " + lxcUp + " running")
+                .with("vms_total", vms).with("vms_running", vmsUp).with("vms_down", vms - vmsUp)
+                .with("lxc_total", lxc).with("lxc_running", lxcUp).with("lxc_down", lxc - lxcUp);
     }
 
     Result quorum() throws ProxmoxException {

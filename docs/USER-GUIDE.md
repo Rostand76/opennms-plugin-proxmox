@@ -1,4 +1,4 @@
-# User guide — OpenNMS Proxmox VE plugin (v0.5.2)
+# User guide — OpenNMS Proxmox VE plugin (v0.6.0)
 
 This guide installs the `opennms-proxmox` plugin on OpenNMS Horizon 37 and puts it into production,
 step by step. It is based on the first real deployments (Proxmox VE 8.4, two-node cluster).
@@ -88,7 +88,7 @@ curl -sk -H 'Authorization: PVEAPIToken=opennms@pve!import=<SECRET>' \
   ```
 - **Local build** (JDK 17+, Maven 3.9): `mvn -B verify`.
 
-The file to use is **`opennms-proxmox-plugin-0.5.2.kar`**.
+The file to use is **`opennms-proxmox-plugin-0.6.0.kar`**.
 
 ---
 
@@ -97,7 +97,7 @@ The file to use is **`opennms-proxmox-plugin-0.5.2.kar`**.
 On the **Core**:
 
 ```bash
-cp opennms-proxmox-plugin-0.5.2.kar /opt/opennms/deploy/
+cp opennms-proxmox-plugin-0.6.0.kar /opt/opennms/deploy/
 echo "opennms-plugins-proxmox" > /opt/opennms/etc/featuresBoot.d/proxmox.boot
 ssh -p 8101 admin@localhost
 ```
@@ -110,7 +110,7 @@ feature:list | grep proxmox
 help proxmox:inventory
 ```
 
-The log must contain "Blueprint bundle cm.third.opennms.proxmox/0.5.2 has been started"
+The log must contain "Blueprint bundle cm.third.opennms.proxmox/0.6.0 has been started"
 (`log:display | grep -i proxmox`).
 
 On a **Minion** (remote site): same thing with `/opt/minion/deploy/`,

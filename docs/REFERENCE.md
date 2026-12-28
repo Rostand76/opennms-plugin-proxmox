@@ -1,4 +1,4 @@
-# OpenNMS Proxmox VE plugin — reference (v0.5.2)
+# OpenNMS Proxmox VE plugin — reference (v0.6.0)
 
 > Step-by-step guide: [USER-GUIDE.md](USER-GUIDE.md) · Troubleshooting: [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
 
@@ -13,7 +13,7 @@ The script lives in its own repository: [opennms-proxmox](https://github.com/Ros
 | Import VMs / LXC / nodes | ✅ cron / systemd timer | ✅ Provisiond schedule (`requisition://proxmox`) |
 | Runs on a Minion (remote site) | ❌ | ✅ via the `location` parameter |
 | API token storage | `.ini` file | OpenNMS Secure Credentials Vault (SCV) |
-| Cluster health monitors | ❌ | ✅ quorum, HA, storage, backups, replication, Ceph, nodes, ZFS |
+| Cluster health monitors | ❌ | ✅ VM/container counts, quorum, HA, storage, backups, replication, Ceph, nodes, ZFS |
 | Failover between cluster nodes | ✅ | ✅ import **and** monitors |
 | OS discovery, `svc-…` services | ✅ | ✅ |
 | Inventory report | `--inventory` | `proxmox:inventory` (Karaf shell) |
@@ -47,7 +47,7 @@ ls assembly/kar/target/opennms-proxmox-plugin-*.kar
 On the **Core** (and on every **Minion** that will import or poll a remote cluster):
 
 ```bash
-cp opennms-proxmox-plugin-0.5.2.kar /opt/opennms/deploy/        # Minion: /opt/minion/deploy/
+cp opennms-proxmox-plugin-0.6.0.kar /opt/opennms/deploy/        # Minion: /opt/minion/deploy/
 ssh -p 8101 admin@localhost                                    # Minion: port 8201
 ```
 ```
@@ -216,7 +216,7 @@ Pollerd: the requisition decides which services exist (an import adds or removes
 
 | Service | Added when | API check |
 |---|---|---|
-| `Proxmox-API`, `Proxmox-Storage`, `Proxmox-Node` | always | — |
+| `Proxmox-API`, `Proxmox-Guests`, `Proxmox-Storage`, `Proxmox-Node` | always | — |
 | `Proxmox-Quorum` | the node is part of a cluster | `/cluster/status` |
 | `Proxmox-HA` | at least one HA resource | `/cluster/ha/resources` |
 | `Proxmox-Backup` | a backup job, or a `vzdump` task in the task log | `/cluster/backup`, `/cluster/tasks` |
@@ -231,6 +231,7 @@ the services left out and why.
 | Service | On | Down when |
 |---|---|---|
 | `Proxmox-API` | cluster node | no node of the cluster answers, or token rejected |
+| `Proxmox-Guests` | cluster node | never: informational. Counts the VMs and LXC containers of the cluster (templates excluded, tagged or not): `vms_total`, `vms_running`, `vms_down`, `lxc_total`, `lxc_running`, `lxc_down` ("down" = not running: stopped, paused, or on an offline node) |
 | `Proxmox-Quorum` | cluster node | quorum lost, or a node offline (`offlineNodeDown = true`, the default) |
 | `Proxmox-HA` | cluster node | HA resource in `error` / `fence` / `recovery`, HA quorum lost |
 | `Proxmox-Storage` | cluster node | a storage ≥ `storage-threshold` % or not available, or no storage visible (missing `Datastore.Audit`); the storages of an offline node are skipped (that node is reported by `Proxmox-Quorum` and `Proxmox-Node`) |

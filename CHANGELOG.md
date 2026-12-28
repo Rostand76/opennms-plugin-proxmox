@@ -16,6 +16,13 @@
 - Grafana: CPU (blue) and memory (purple) keep the same color on every hypervisor.
 - Grafana: the alarm and node tables keep only the useful columns.
 
+## 0.6.0 - 2026-12-28
+- New service `Proxmox-Guests` on the cluster node (always added, never Down): counts the VMs and LXC
+  containers of the whole cluster, templates excluded, tagged or not. Stored as `vms_total`, `vms_running`,
+  `vms_down`, `lxc_total`, `lxc_running`, `lxc_down` in `pve_guests` ("down" = not running).
+- Grafana: new "Virtual machines and containers" row with these six counts and their history.
+- Run an import after the upgrade to add the service.
+
 ## 0.5.2 - 2026-12-28
 - Pollerd no longer deletes `Proxmox-*` services that are down. Horizon 37 maps the begin/end of a plugin's
   downtime periods with `Duration.getSeconds()` while Pollerd reads milliseconds, so "delete after 5 days"

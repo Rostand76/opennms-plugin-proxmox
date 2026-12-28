@@ -21,7 +21,7 @@
   ],
   "title": "Proxmox VE cluster (OpenNMS)",
   "uid": "opennms-proxmox-cluster",
-  "description": "Health of a Proxmox VE cluster imported by opennms-plugin-proxmox: quorum, storage, HA, backups, replication, Ceph, hypervisors, alarms and imported nodes.",
+  "description": "Health of a Proxmox VE cluster imported by opennms-plugin-proxmox: quorum, storage, HA, backups, replication, Ceph, VM and container counts, hypervisors, alarms and imported nodes.",
   "tags": [
     "proxmox",
     "opennms",
@@ -1013,7 +1013,7 @@
     {
       "id": 10,
       "type": "row",
-      "title": "Hypervisor $host",
+      "title": "Virtual machines and containers",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -1021,11 +1021,840 @@
         "x": 0,
         "y": 13
       },
+      "panels": []
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "VMs",
+      "description": "Proxmox-Guests: every VM / container of the cluster, templates excluded, tagged or not.",
+      "datasource": {
+        "type": "opennms-performance-datasource",
+        "uid": "${ds_perf}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$cluster",
+              "label": "$cluster"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "pve_guests",
+              "label": "pve_guests"
+            },
+            "subAttribute": "vms_total",
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "VMs"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "max"
+            },
+            "replaceFields": true,
+            "alias": "VMs"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "VMs running",
+      "description": "Proxmox-Guests: every VM / container of the cluster, templates excluded, tagged or not.",
+      "datasource": {
+        "type": "opennms-performance-datasource",
+        "uid": "${ds_perf}"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 14,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$cluster",
+              "label": "$cluster"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "pve_guests",
+              "label": "pve_guests"
+            },
+            "subAttribute": "vms_running",
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "running"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "max"
+            },
+            "replaceFields": true,
+            "alias": "VMs running"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "VMs down",
+      "description": "VMs not running: stopped, paused, or on an offline hypervisor.",
+      "datasource": {
+        "type": "opennms-performance-datasource",
+        "uid": "${ds_perf}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 14,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$cluster",
+              "label": "$cluster"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "pve_guests",
+              "label": "pve_guests"
+            },
+            "subAttribute": "vms_down",
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "down"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "max"
+            },
+            "replaceFields": true,
+            "alias": "VMs down"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "Containers",
+      "description": "Proxmox-Guests: every VM / container of the cluster, templates excluded, tagged or not.",
+      "datasource": {
+        "type": "opennms-performance-datasource",
+        "uid": "${ds_perf}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$cluster",
+              "label": "$cluster"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "pve_guests",
+              "label": "pve_guests"
+            },
+            "subAttribute": "lxc_total",
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "containers"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "max"
+            },
+            "replaceFields": true,
+            "alias": "Containers"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Containers running",
+      "description": "Proxmox-Guests: every VM / container of the cluster, templates excluded, tagged or not.",
+      "datasource": {
+        "type": "opennms-performance-datasource",
+        "uid": "${ds_perf}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 14,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$cluster",
+              "label": "$cluster"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "pve_guests",
+              "label": "pve_guests"
+            },
+            "subAttribute": "lxc_running",
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "running"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "max"
+            },
+            "replaceFields": true,
+            "alias": "Containers running"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Containers down",
+      "description": "Containers not running: stopped, or on an offline hypervisor.",
+      "datasource": {
+        "type": "opennms-performance-datasource",
+        "uid": "${ds_perf}"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 14,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$cluster",
+              "label": "$cluster"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "pve_guests",
+              "label": "pve_guests"
+            },
+            "subAttribute": "lxc_down",
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "down"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "max"
+            },
+            "replaceFields": true,
+            "alias": "Containers down"
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "VMs running over time",
+      "description": "",
+      "datasource": {
+        "type": "opennms-performance-datasource",
+        "uid": "${ds_perf}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$cluster",
+              "label": "$cluster"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "pve_guests",
+              "label": "pve_guests"
+            },
+            "subAttribute": "vms_running",
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "VMs running"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "max"
+            },
+            "replaceFields": true,
+            "alias": "VMs running"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "Containers running over time",
+      "description": "",
+      "datasource": {
+        "type": "opennms-performance-datasource",
+        "uid": "${ds_perf}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "opennms-performance-datasource",
+            "uid": "${ds_perf}"
+          },
+          "performanceType": {
+            "label": "Attribute",
+            "value": 1
+          },
+          "attribute": {
+            "node": {
+              "id": "$cluster",
+              "label": "$cluster"
+            },
+            "resource": {
+              "id": "responseTime[*]",
+              "label": "responseTime[*]"
+            },
+            "attribute": {
+              "name": "pve_guests",
+              "label": "pve_guests"
+            },
+            "subAttribute": "lxc_running",
+            "aggregation": {
+              "label": "AVERAGE"
+            },
+            "label": "containers running"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "max"
+            },
+            "replaceFields": true,
+            "alias": "containers running"
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "type": "row",
+      "title": "Hypervisor $host",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 25
+      },
       "panels": [],
       "repeat": "host"
     },
     {
-      "id": 11,
+      "id": 20,
       "type": "timeseries",
       "title": "CPU and memory",
       "description": "Proxmox-Node, every poll interval.",
@@ -1035,7 +1864,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 14,
+        "y": 26,
         "w": 12,
         "h": 8
       },
@@ -1204,7 +2033,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 21,
       "type": "timeseries",
       "title": "Busiest ZFS pool",
       "description": "\"no ZFS pool\" when the hypervisor has none (no Proxmox-ZFS service).",
@@ -1214,7 +2043,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 14,
+        "y": 26,
         "w": 6,
         "h": 8
       },
@@ -1323,7 +2152,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 22,
       "type": "stat",
       "title": "Uptime",
       "description": "Since the last boot of the hypervisor.",
@@ -1333,7 +2162,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 14,
+        "y": 26,
         "w": 6,
         "h": 8
       },
@@ -1427,7 +2256,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 23,
       "type": "row",
       "title": "Alarms and inventory",
       "collapsed": false,
@@ -1435,12 +2264,12 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 22
+        "y": 34
       },
       "panels": []
     },
     {
-      "id": 15,
+      "id": 24,
       "type": "table",
       "title": "Alarms of the Proxmox requisition",
       "datasource": {
@@ -1449,7 +2278,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 35,
         "w": 24,
         "h": 9
       },
@@ -1533,7 +2362,7 @@
       ]
     },
     {
-      "id": 16,
+      "id": 25,
       "type": "table",
       "title": "Imported nodes (VMs, containers, hypervisors)",
       "datasource": {
@@ -1542,7 +2371,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 44,
         "w": 24,
         "h": 10
       },

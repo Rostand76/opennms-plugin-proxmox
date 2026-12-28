@@ -23,6 +23,7 @@ public final class ProxmoxChecks {
     static {
         Map<String, String> c = new LinkedHashMap<>();
         c.put("Proxmox-API", "api");
+        c.put("Proxmox-Guests", "guests");
         c.put("Proxmox-Quorum", "quorum");
         c.put("Proxmox-HA", "ha");
         c.put("Proxmox-Storage", "storage");
@@ -36,7 +37,7 @@ public final class ProxmoxChecks {
     }
 
     public static final List<String> ALL_CHECKS =
-            Arrays.asList("api", "quorum", "ha", "storage", "backup", "replication", "ceph", "node", "zfs");
+            Arrays.asList("api", "guests", "quorum", "ha", "storage", "backup", "replication", "ceph", "node", "zfs");
 
     /** Every service the plugin knows, with its check. */
     public static Map<String, String> allServices() {

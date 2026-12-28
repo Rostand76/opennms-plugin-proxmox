@@ -41,6 +41,29 @@ public class ProxmoxHealthTest {
     }
 
     @Test
+    public void guestsCountsVmsAndContainersWithoutTemplates() throws Exception {
+        FakeProxmoxApi api = new FakeProxmoxApi().on("/cluster/resources?type=vm", "["
+                + "{\"vmid\":100,\"type\":\"qemu\",\"status\":\"running\"},"
+                + "{\"vmid\":101,\"type\":\"qemu\",\"status\":\"stopped\"},"
+                + "{\"vmid\":102,\"type\":\"qemu\",\"status\":\"unknown\"},"
+                + "{\"vmid\":9000,\"type\":\"qemu\",\"status\":\"stopped\",\"template\":1},"
+                + "{\"vmid\":200,\"type\":\"lxc\",\"status\":\"running\"},"
+                + "{\"vmid\":201,\"type\":\"lxc\",\"status\":\"running\"},"
+                + "{\"vmid\":202,\"type\":\"lxc\",\"status\":\"stopped\"}]");
+        ProxmoxHealth.Result r = run(api, "guests");
+        assertTrue(r.reason, r.up);
+        assertEquals(3, r.properties.get("vms_total"));
+        assertEquals(1, r.properties.get("vms_running"));
+        assertEquals(2, r.properties.get("vms_down"));
+        assertEquals(3, r.properties.get("lxc_total"));
+        assertEquals(2, r.properties.get("lxc_running"));
+        assertEquals(1, r.properties.get("lxc_down"));
+        r = run(new FakeProxmoxApi().on("/cluster/resources?type=vm", "[]"), "guests");
+        assertTrue(r.up);
+        assertEquals(0, r.properties.get("vms_total"));
+    }
+
+    @Test
     public void ha() throws Exception {
         FakeProxmoxApi api = new FakeProxmoxApi().on("/cluster/ha/status/current", "["
                 + "{\"id\":\"quorum\",\"type\":\"quorum\",\"status\":\"OK\",\"quorate\":1},"

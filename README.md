@@ -1,4 +1,4 @@
-# opennms-plugin-proxmox — native OpenNMS plugin for Proxmox VE (v0.5.2)
+# opennms-plugin-proxmox — native OpenNMS plugin for Proxmox VE (v0.6.0)
 
 ![opennms-plugin-proxmox: native OpenNMS plugin for Proxmox VE](docs/images/opennms-plugin-proxmox-social.png)
 
@@ -6,7 +6,7 @@ Java plugin for OpenNMS Horizon 37 (OpenNMS Integration API 2.0.1):
 
 - **`requisition://proxmox`**: automatic import of Proxmox VE virtual machines, LXC containers
   and hypervisor nodes, scheduled by Provisiond, running on the Core or on a Minion;
-- **health monitors**: `Proxmox-API`, `-Quorum`, `-HA`, `-Storage`, `-Backup`, `-Replication`,
+- **health monitors**: `Proxmox-API`, `-Guests` (VM and container counts), `-Quorum`, `-HA`, `-Storage`, `-Backup`, `-Replication`,
   `-Ceph`, `-Node`, `-ZFS`, shipped with their own poller package, each added **only when the cluster
   really uses the feature**;
 - **cluster discovery**: failover between the cluster nodes for the import and the monitors;
@@ -47,7 +47,7 @@ only one of them for a given cluster.
 
 ### What the native plugin adds
 
-- **Health of the cluster, not only of the VMs.** Nine monitors watch what a ping cannot see: lost
+- **Health of the cluster, not only of the VMs.** Ten monitors count the VMs and containers and watch what a ping cannot see: lost
   quorum, HA resources in error, full or unavailable storage, failed backups, broken replication, Ceph
   health, offline hypervisors and degraded ZFS pools. They come with their own poller package: no edit
   of `poller-configuration.xml`.
@@ -81,7 +81,7 @@ scripts/pve-create-token.sh
 scripts/pve-tag-vms.sh 101 102
 
 # OpenNMS Core
-cp opennms-proxmox-plugin-0.5.2.kar /opt/opennms/deploy/
+cp opennms-proxmox-plugin-0.6.0.kar /opt/opennms/deploy/
 echo "verifyTls = false" > /opt/opennms/etc/cm.third.opennms.proxmox.cfg   # self-signed Proxmox certificate
 ssh -p 8101 admin@localhost
 ```

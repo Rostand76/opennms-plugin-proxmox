@@ -101,7 +101,7 @@ public class ProxmoxInventoryTest {
                 .on("/nodes/pve01/disks/zfs", "[]");
         ProxmoxInventory inv = new ProxmoxInventory(api, params(), null);
         Requisition r = inv.build();
-        assertEquals(List.of("Proxmox-API", "Proxmox-Quorum", "Proxmox-Storage"), services(node(r, "cluster-THIRD-DLA")));
+        assertEquals(List.of("Proxmox-API", "Proxmox-Guests", "Proxmox-Quorum", "Proxmox-Storage"), services(node(r, "cluster-THIRD-DLA")));
         assertEquals(List.of("Proxmox-Node"), services(node(r, "host-pve01")));
         assertTrue(inv.skippedHealth.toString(), inv.skippedHealth.contains("cluster-THIRD-DLA: Proxmox-HA (no HA resource)"));
         assertTrue(inv.skippedHealth.contains("cluster-THIRD-DLA: Proxmox-Ceph (Ceph not installed)"));

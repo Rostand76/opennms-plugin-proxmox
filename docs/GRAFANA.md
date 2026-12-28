@@ -6,6 +6,7 @@ the data OpenNMS already holds: no exporter, no extra database.
 | Row | Panels | Data |
 |---|---|---|
 | Cluster health | nodes online, busiest storage, HA resources in error, failed backups, replication failures, Ceph; storage and API response time over time | measurements of the `Proxmox-*` checks on the `cluster-<name>` node |
+| Virtual machines and containers | VMs, VMs running, VMs down, containers, containers running, containers down; running over time | `Proxmox-Guests` (0.6.0+) on the cluster node: every guest of the cluster, tagged or not |
 | Hypervisor (one row per hypervisor) | CPU and memory, busiest ZFS pool, uptime | `Proxmox-Node` and `Proxmox-ZFS` on each `host-<node>` |
 | Alarms and inventory | alarm table, imported nodes (VMs, containers, hypervisors) | OpenNMS alarms and nodes of the requisition |
 
@@ -48,6 +49,7 @@ ls /opt/opennms/share/rrd/response/<cluster IP>/pve_*
 | Check | File / response time | Measurements |
 |---|---|---|
 | Proxmox-API | `pve_api` | — |
+| Proxmox-Guests | `pve_guests` | `vms_total`, `vms_running`, `vms_down`, `lxc_total`, `lxc_running`, `lxc_down` |
 | Proxmox-Quorum | `pve_quorum` | `nodes_online`, `nodes_total` |
 | Proxmox-HA | `pve_ha` | `ha_services`, `ha_errors` |
 | Proxmox-Storage | `pve_storage` | `storage_max_pct` |

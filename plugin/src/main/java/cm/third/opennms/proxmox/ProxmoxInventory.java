@@ -733,6 +733,7 @@ public class ProxmoxInventory {
             return s;
         }
         s.add("Proxmox-API");
+        s.add("Proxmox-Guests");
         if (!standaloneHost) {
             s.add("Proxmox-Quorum");
         } else {
