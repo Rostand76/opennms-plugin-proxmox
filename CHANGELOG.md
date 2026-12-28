@@ -22,6 +22,8 @@
   `vms_down`, `lxc_total`, `lxc_running`, `lxc_down` in `pve_guests` ("down" = not running).
 - Grafana: new "Virtual machines and containers" row with these six counts and their history.
 - Run an import after the upgrade to add the service.
+- Grafana: the VM and container counts are shown without decimals (RRD averaging gives values such as
+  0.100 for the first, partial interval).
 
 ## 0.5.2 - 2026-12-28
 - Pollerd no longer deletes `Proxmox-*` services that are down. Horizon 37 maps the begin/end of a plugin's

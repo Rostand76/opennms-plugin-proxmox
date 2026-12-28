@@ -158,16 +158,16 @@ running = thresholds()
 down = thresholds(("orange", 1))
 GUESTS = "Proxmox-Guests: every VM / container of the cluster, templates excluded, tagged or not."
 panels += [
-    stat("VMs", [perf("A", C, "vms_total", "VMs")], P(0, 14, 4, 4), th=count, cluster=True, desc=GUESTS),
-    stat("VMs running", [perf("A", C, "vms_running", "running")], P(4, 14, 4, 4), th=running, cluster=True,
+    stat("VMs", [perf("A", C, "vms_total", "VMs")], P(0, 14, 4, 4), th=count, decimals=0, cluster=True, desc=GUESTS),
+    stat("VMs running", [perf("A", C, "vms_running", "running")], P(4, 14, 4, 4), th=running, decimals=0, cluster=True,
          desc=GUESTS),
-    stat("VMs down", [perf("A", C, "vms_down", "down")], P(8, 14, 4, 4), th=down, cluster=True,
+    stat("VMs down", [perf("A", C, "vms_down", "down")], P(8, 14, 4, 4), th=down, decimals=0, cluster=True,
          desc="VMs not running: stopped, paused, or on an offline hypervisor."),
-    stat("Containers", [perf("A", C, "lxc_total", "containers")], P(12, 14, 4, 4), th=count, cluster=True,
+    stat("Containers", [perf("A", C, "lxc_total", "containers")], P(12, 14, 4, 4), th=count, decimals=0, cluster=True,
          desc=GUESTS),
     stat("Containers running", [perf("A", C, "lxc_running", "running")], P(16, 14, 4, 4), th=running,
-         cluster=True, desc=GUESTS),
-    stat("Containers down", [perf("A", C, "lxc_down", "down")], P(20, 14, 4, 4), th=down, cluster=True,
+         decimals=0, cluster=True, desc=GUESTS),
+    stat("Containers down", [perf("A", C, "lxc_down", "down")], P(20, 14, 4, 4), th=down, decimals=0, cluster=True,
          desc="Containers not running: stopped, or on an offline hypervisor."),
     series("VMs running over time", [perf("A", C, "vms_running", "VMs running")], P(0, 18, 12, 7), cluster=True),
     series("Containers running over time", [perf("A", C, "lxc_running", "containers running")], P(12, 18, 12, 7),
