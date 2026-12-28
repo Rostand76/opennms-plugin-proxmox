@@ -98,6 +98,14 @@ def series(title, targets, pos, unit="none", th=None, maxv=None, desc="", cluste
             "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
                         "tooltip": {"mode": "multi", "sort": "none"}}}
 
+def fixed_colors(panel, colors):
+    """Same color for a measurement on every hypervisor (the order of the series varies from one to the next)."""
+    panel["fieldConfig"]["overrides"] = [
+        {"matcher": {"id": "byName", "options": name},
+         "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": color}}]}
+        for name, color in colors.items()]
+    return panel
+
 def row(title, y, repeat=None):
     r = {"id": nid(), "type": "row", "title": title, "collapsed": False, "gridPos": {"h": 1, "w": 24, "x": 0, "y": y},
          "panels": []}
@@ -143,8 +151,9 @@ panels += [
 
 panels.append(row("Hypervisor $host", 13, repeat="host"))
 panels += [
-    series("CPU and memory", [perf("A", H, "cpu_pct", "CPU"), perf("B", H, "mem_pct", "memory")], P(0, 14, 12, 8),
-           unit="percent", th=pct, maxv=100, desc="Proxmox-Node, every poll interval."),
+    fixed_colors(series("CPU and memory", [perf("A", H, "cpu_pct", "CPU"), perf("B", H, "mem_pct", "memory")],
+                        P(0, 14, 12, 8), unit="percent", th=pct, maxv=100, desc="Proxmox-Node, every poll interval."),
+                 {"CPU": "blue", "memory": "purple"}),
     series("Busiest ZFS pool", [perf("A", H, "zfs_max_pct", "ZFS")], P(12, 14, 6, 8), unit="percent", th=pct, maxv=100,
            novalue="no ZFS pool", desc="\"no ZFS pool\" when the hypervisor has none (no Proxmox-ZFS service)."),
     stat("Uptime", [perf("A", H, "uptime", "uptime")], P(18, 14, 6, 8), unit="s",

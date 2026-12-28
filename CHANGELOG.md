@@ -13,6 +13,7 @@
   As plain attributes they returned HTTP 204 and every panel but the API one showed "No data".
 - Grafana: hypervisor panels keep one series per measurement, with its short name (no empty duplicate), and
   the panels of features the cluster does not use say so ("no backup job", "not used"...) instead of "No data".
+- Grafana: CPU (blue) and memory (purple) keep the same color on every hypervisor.
 
 ## 0.5.2 - 2026-12-28
 - Pollerd no longer deletes `Proxmox-*` services that are down. Horizon 37 maps the begin/end of a plugin's
